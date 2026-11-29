@@ -1,39 +1,30 @@
-import json
+from typing import Dict, List, Optional
 from decimal import Decimal
-from typing import Dict, Any, List, Optional
 
 class CryptoDataHandler:
-    @staticmethod
-    def normalize_price(value: Any) -> Decimal:
+    def __init__(self, precision: int = 8):
+        self.precision = precision
+
+    def normalize_amount(self, amount: str) -> Decimal:
         try:
-            return Decimal(str(value)).quantize(Decimal('0.00000001'))
-        except (ValueError, TypeError, AttributeError):
-            return Decimal('0.00000000')
+            return Decimal(amount).quantize(Decimal(f'1.{"0" * self.precision}'))
+        except Exception:
+            return Decimal('0')
 
-    @staticmethod
-    def validate_payload(data: Dict[str, Any], required: List[str]) -> bool:
-        return all(key in data for key in required)
+    def format_orderbook(self, data: List[Dict]) -> List[Dict]:
+        return [
+            {
+                "price": str(self.normalize_amount(item.get("p", "0"))),
+                "quantity": str(self.normalize_amount(item.get("q", "0")))
+            }
+            for item in data
+            if item.get("p") and item.get("q")
+        ]
 
-    @classmethod
-    def process_ticker_batch(cls, raw_data: str) -> List[Dict[str, Any]]:
-        try:
-            data = json.loads(raw_data)
-            if not isinstance(data, list):
-                return []
-            
-            results = []
-            for item in data:
-                if cls.validate_payload(item, ['symbol', 'price']):
-                    results.append({
-                        'symbol': str(item['symbol']).upper(),
-                        'price': cls.normalize_price(item['price'])
-                    })
-            return results
-        except json.JSONDecodeError:
-            return []
-
-    @staticmethod
-    def format_balance(balance: Dict[str, Any]) -> str:
-        asset = balance.get('asset', 'UNKNOWN')
-        amount = CryptoDataHandler.normalize_price(balance.get('free', 0))
-        return f"{asset}: {amount:.8f}"
+    def aggregate_volumes(self, trades: List[Dict]) -> Dict[str, Decimal]:
+        totals: Dict[str, Decimal] = {}
+        for trade in trades:
+            symbol = trade.get("s", "UNKNOWN")
+            qty = self.normalize_amount(trade.get("q", "0"))
+            totals[symbol] = totals.get(symbol, Decimal('0')) + qty
+        return totals
