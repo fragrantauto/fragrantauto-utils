@@ -1,21 +1,28 @@
-import logging
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 class DataProcessor:
-    def __init__(self, logger: logging.Logger) -> None:
-        self.logger = logger
+    REQUIRED_KEYS = {'asset', 'amount', 'side'}
+    VALID_SIDES = {'buy', 'sell'}
 
-    def sanitize_trade_data(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        required_fields = ['asset', 'price', 'quantity']
-        return {k: v for k, v in data.items() if k in required_fields}
+    def __init__(self, config: Dict[str, Any]):
+        self.config = config
 
-    def process_batch(self, batch: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        self.logger.info(f'Processing batch of {len(batch)} items')
-        return [self.sanitize_trade_data(item) for item in batch if item]
+    def validate_input(self, data: Dict[str, Any]) -> bool:
+        if not isinstance(data, dict):
+            return False
+        if not self.REQUIRED_KEYS.issubset(data.keys()):
+            return False
+        if data['side'] not in self.VALID_SIDES:
+            return False
+        if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
+            return False
+        return True
 
-    def validate_price(self, price: float) -> bool:
-        return isinstance(price, (int, float)) and price > 0
+    def run(self, input_stream: list):
+        for entry in input_stream:
+            if not self.validate_input(entry):
+                continue
+            self.process(entry)
 
-def get_processor(name: str = 'fragrantauto') -> DataProcessor:
-    logger = logging.getLogger(name)
-    return DataProcessor(logger)
+    def process(self, entry: Dict[str, Any]):
+        print(f"Processing {entry['side']} order for {entry['asset']}")
