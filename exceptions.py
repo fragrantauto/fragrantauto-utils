@@ -2,25 +2,27 @@ from typing import Optional
 
 class FragrantAutoError(Exception):
     """Base exception for fragrantauto-utils."""
+    pass
 
 class CryptoProviderError(FragrantAutoError):
-    """Raised when a crypto provider interaction fails."""
-
-class ValidationError(FragrantAutoError):
-    """Raised when input data fails schema validation."""
+    """Raised when external crypto providers fail."""
+    def __init__(self, message: str, provider_id: Optional[str] = None) -> None:
+        super().__init__(message)
+        self.provider_id = provider_id
 
 class RateLimitError(FragrantAutoError):
     """Raised when API rate limits are exceeded."""
-
-    def __init__(self, message: str, retry_after: Optional[int] = None) -> None:
-        super().__init__(message)
+    def __init__(self, retry_after: int = 60) -> None:
         self.retry_after = retry_after
+        super().__init__(f"Rate limit exceeded, retry after {retry_after} seconds")
 
-class InsufficientBalanceError(FragrantAutoError):
-    """Raised when account balance is too low for operation."""
+class ConfigurationError(FragrantAutoError):
+    """Raised when environment configuration is invalid."""
+    pass
 
-    def __init__(self, asset: str, required: float, actual: float) -> None:
-        super().__init__(f"Insufficient {asset}: need {required}, have {actual}")
-        self.asset = asset
-        self.required = required
-        self.actual = actual
+class SignatureVerificationError(FragrantAutoError):
+    """Raised when transaction signature validation fails."""
+    def __init__(self, key_id: str, reason: str) -> None:
+        self.key_id = key_id
+        self.reason = reason
+        super().__init__(f"Verification failed for {key_id}: {reason}")
