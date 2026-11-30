@@ -1,33 +1,31 @@
-import logging
-from typing import Any, Dict, Optional
+import hashlib
+import hmac
+import time
+from decimal import Decimal
+from typing import Any, Dict
 
-class CryptoTransactionError(Exception):
-    pass
+def generate_signature(api_secret: str, payload: str) -> str:
+    return hmac.new(
+        api_secret.encode('utf-8'),
+        payload.encode('utf-8'),
+        hashlib.sha256
+    ).hexdigest()
 
-class TransactionProcessor:
-    def __init__(self, client: Any):
-        self.client = client
-        self.logger = logging.getLogger(__name__)
+def normalize_amount(amount: float | str, precision: int = 8) -> Decimal:
+    return Decimal(str(amount)).quantize(Decimal(f"1.{'0' * precision}"))
 
-    def execute_trade(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        if not isinstance(payload, dict) or 'amount' not in payload:
-            self.logger.error("invalid payload structure")
-            return None
+def get_timestamp_ms() -> int:
+    return int(time.time() * 1000)
 
-        try:
-            response = self.client.post('/v1/trade', json=payload)
-            response.raise_for_status()
-            return response.json()
-        except (ConnectionError, TimeoutError) as e:
-            self.logger.warning(f"network instability: {e}")
-            raise CryptoTransactionError("network unreachable") from e
-        except Exception as e:
-            self.logger.error(f"unexpected trade failure: {e}")
-            return None
+def format_order_payload(symbol: str, side: str, qty: float, price: float) -> Dict[str, Any]:
+    return {
+        'symbol': symbol.upper(),
+        'side': side.upper(),
+        'type': 'LIMIT',
+        'quantity': str(normalize_amount(qty)),
+        'price': str(normalize_amount(price)),
+        'timestamp': get_timestamp_ms()
+    }
 
-    def validate_balance(self, ticker: str) -> bool:
-        try:
-            data = self.client.get(f'/v1/balance/{ticker}').json()
-            return float(data.get('available', 0)) > 0
-        except (ValueError, TypeError, KeyError):
-            return False
+def validate_response(response: Dict[str, Any]) -> bool:
+    return response.get('status') == 'success' or 'error' not in response
