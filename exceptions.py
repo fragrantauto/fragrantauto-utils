@@ -1,36 +1,26 @@
+from typing import Optional
+
 class FragrantAutoError(Exception):
-    pass
+    """Base exception for fragrantauto-utils."""
 
-class ExchangeConnectionError(FragrantAutoError):
-    pass
-
-class RateLimitExceeded(FragrantAutoError):
-    pass
-
-class DataProcessingError(FragrantAutoError):
-    pass
+class CryptoProviderError(FragrantAutoError):
+    """Raised when a crypto provider interaction fails."""
 
 class ValidationError(FragrantAutoError):
-    pass
+    """Raised when input data fails schema validation."""
 
-EXCEPTION_MAP = {
-    'connection': ExchangeConnectionError,
-    'ratelimit': RateLimitExceeded,
-    'processing': DataProcessingError,
-    'validation': ValidationError
-}
+class RateLimitError(FragrantAutoError):
+    """Raised when API rate limits are exceeded."""
 
-def get_exception(exc_type: str) -> type[FragrantAutoError]:
-    return EXCEPTION_MAP.get(exc_type, FragrantAutoError)
+    def __init__(self, message: str, retry_after: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
-class ExceptionHandler:
-    __slots__ = ('logger',)
+class InsufficientBalanceError(FragrantAutoError):
+    """Raised when account balance is too low for operation."""
 
-    def __init__(self, logger):
-        self.logger = logger
-
-    def handle(self, e: Exception) -> None:
-        if isinstance(e, FragrantAutoError):
-            self.logger.error(f'FragrantAuto internal error: {e}')
-        else:
-            self.logger.critical(f'Unhandled system error: {e}')
+    def __init__(self, asset: str, required: float, actual: float) -> None:
+        super().__init__(f"Insufficient {asset}: need {required}, have {actual}")
+        self.asset = asset
+        self.required = required
+        self.actual = actual
