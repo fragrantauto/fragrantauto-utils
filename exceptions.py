@@ -1,28 +1,21 @@
-from typing import Optional
-
 class FragrantAutoError(Exception):
     """Base exception for fragrantauto-utils."""
-    pass
 
-class CryptoProviderError(FragrantAutoError):
-    """Raised when external crypto providers fail."""
-    def __init__(self, message: str, provider_id: Optional[str] = None) -> None:
-        super().__init__(message)
-        self.provider_id = provider_id
+class ExchangeConnectionError(FragrantAutoError):
+    """Raised when the crypto exchange API is unreachable."""
 
-class RateLimitError(FragrantAutoError):
-    """Raised when API rate limits are exceeded."""
-    def __init__(self, retry_after: int = 60) -> None:
-        self.retry_after = retry_after
-        super().__init__(f"Rate limit exceeded, retry after {retry_after} seconds")
+class InsufficientBalanceError(FragrantAutoError):
+    """Raised when account balance is below trade requirement."""
+
+class OrderPlacementError(FragrantAutoError):
+    """Raised when an order fails to execute."""
+
+class RateLimitExceeded(FragrantAutoError):
+    """Raised when API rate limits are reached."""
 
 class ConfigurationError(FragrantAutoError):
-    """Raised when environment configuration is invalid."""
-    pass
+    """Raised for invalid user configuration inputs."""
 
-class SignatureVerificationError(FragrantAutoError):
-    """Raised when transaction signature validation fails."""
-    def __init__(self, key_id: str, reason: str) -> None:
-        self.key_id = key_id
-        self.reason = reason
-        super().__init__(f"Verification failed for {key_id}: {reason}")
+def raise_if_invalid(condition: bool, message: str, exception_class: type = FragrantAutoError):
+    if not condition:
+        raise exception_class(message)
