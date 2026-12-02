@@ -1,8 +1,10 @@
 import hashlib
 import hmac
-import time
+from typing import Dict, Any
 from decimal import Decimal
-from typing import Any, Dict
+
+def normalize_amount(value: Any) -> Decimal:
+    return Decimal(str(value)).quantize(Decimal('1.00000000'))
 
 def generate_signature(api_secret: str, payload: str) -> str:
     return hmac.new(
@@ -11,21 +13,20 @@ def generate_signature(api_secret: str, payload: str) -> str:
         hashlib.sha256
     ).hexdigest()
 
-def normalize_amount(amount: float | str, precision: int = 8) -> Decimal:
-    return Decimal(str(amount)).quantize(Decimal(f"1.{'0' * precision}"))
+def format_order_params(params: Dict[str, Any]) -> str:
+    sorted_keys = sorted(params.keys())
+    return '&'.join([f"{k}={params[k]}" for k in sorted_keys])
 
-def get_timestamp_ms() -> int:
-    return int(time.time() * 1000)
+class CryptoDataProcessor:
+    @staticmethod
+    def sanitize_ticker(symbol: str) -> str:
+        return symbol.strip().upper().replace('/', '').replace('_', '')
 
-def format_order_payload(symbol: str, side: str, qty: float, price: float) -> Dict[str, Any]:
-    return {
-        'symbol': symbol.upper(),
-        'side': side.upper(),
-        'type': 'LIMIT',
-        'quantity': str(normalize_amount(qty)),
-        'price': str(normalize_amount(price)),
-        'timestamp': get_timestamp_ms()
-    }
+    @staticmethod
+    def calculate_mid_price(bid: str, ask: str) -> Decimal:
+        return (Decimal(bid) + Decimal(ask)) / 2
 
-def validate_response(response: Dict[str, Any]) -> bool:
-    return response.get('status') == 'success' or 'error' not in response
+    @staticmethod
+    def validate_payload(data: Dict[str, Any]) -> bool:
+        required = {'symbol', 'side', 'amount', 'price'}
+        return all(key in data for key in required)
