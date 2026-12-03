@@ -1,28 +1,29 @@
-from typing import Dict, Any
+import time
+import functools
+import logging
+from typing import Callable, Any
 
-class DataProcessor:
-    REQUIRED_KEYS = {'asset', 'amount', 'side'}
-    VALID_SIDES = {'buy', 'sell'}
+logger = logging.getLogger(__name__)
 
-    def __init__(self, config: Dict[str, Any]):
-        self.config = config
+def retry(attempts: int = 3, delay: float = 1.0, exceptions: tuple = (Exception,)): 
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            last_ex = None
+            for i in range(attempts):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_ex = e
+                    logger.warning(f"attempt {i + 1} failed: {e}")
+                    if i < attempts - 1:
+                        time.sleep(delay)
+            raise last_ex
+        return wrapper
+    return decorator
 
-    def validate_input(self, data: Dict[str, Any]) -> bool:
-        if not isinstance(data, dict):
-            return False
-        if not self.REQUIRED_KEYS.issubset(data.keys()):
-            return False
-        if data['side'] not in self.VALID_SIDES:
-            return False
-        if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
-            return False
-        return True
-
-    def run(self, input_stream: list):
-        for entry in input_stream:
-            if not self.validate_input(entry):
-                continue
-            self.process(entry)
-
-    def process(self, entry: Dict[str, Any]):
-        print(f"Processing {entry['side']} order for {entry['asset']}")
+class NetworkProcessor:
+    @retry(attempts=3, delay=2.0)
+    def fetch_data(self, url: str) -> dict:
+        # simulate network operation
+        return {"status": "success", "url": url}
