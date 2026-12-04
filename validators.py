@@ -1,31 +1,31 @@
 import re
-from typing import Optional
+from typing import Any
 
-class AddressValidator:
-    ETH_PATTERN = re.compile(r'^0x[a-fA-F0-9]{40}$')
-    BTC_PATTERN = re.compile(r'^(1|3|bc1)[a-zA-HJ-NP-Z0-9]{25,39}$')
+ADDRESS_PATTERN = re.compile(r'^0x[a-fA-F0-9]{40}$')
+
+class CryptoValidator:
+    @staticmethod
+    def is_valid_address(address: Any) -> bool:
+        if not isinstance(address, str):
+            return False
+        return bool(ADDRESS_PATTERN.match(address))
 
     @staticmethod
-    def validate_eth(address: str) -> bool:
-        return bool(AddressValidator.ETH_PATTERN.match(address))
+    def is_positive_amount(amount: Any) -> bool:
+        try:
+            val = float(amount)
+            return val > 0
+        except (ValueError, TypeError):
+            return False
 
     @staticmethod
-    def validate_btc(address: str) -> bool:
-        return bool(AddressValidator.BTC_PATTERN.match(address))
-
-class ConfigValidator:
-    @staticmethod
-    def validate_api_key(key: Optional[str]) -> bool:
-        return isinstance(key, str) and len(key) >= 32
+    def validate_tx_data(tx_hash: str, amount: Any) -> bool:
+        if not isinstance(tx_hash, str) or len(tx_hash) != 66:
+            return False
+        return CryptoValidator.is_positive_amount(amount)
 
     @staticmethod
-    def validate_threshold(value: float) -> bool:
-        return isinstance(value, (int, float)) and value > 0
-
-def validate_transaction(address: str, chain: str) -> bool:
-    validators = {
-        'eth': AddressValidator.validate_eth,
-        'btc': AddressValidator.validate_btc
-    }
-    validator = validators.get(chain.lower())
-    return validator(address) if validator else False
+    def sanitize_symbol(symbol: Any) -> str:
+        if not isinstance(symbol, str):
+            return ''
+        return re.sub(r'[^A-Z0-9]', '', symbol.upper())
