@@ -1,31 +1,30 @@
-import re
-from typing import Any
+import functools
+from typing import Callable, Any
 
-ADDRESS_PATTERN = re.compile(r'^0x[a-fA-F0-9]{40}$')
+_CACHE_SIZE = 1024
 
-class CryptoValidator:
-    @staticmethod
-    def is_valid_address(address: Any) -> bool:
-        if not isinstance(address, str):
-            return False
-        return bool(ADDRESS_PATTERN.match(address))
+def validate_address(address: str) -> bool:
+    return len(address) == 42 and address.startswith('0x')
 
-    @staticmethod
-    def is_positive_amount(amount: Any) -> bool:
-        try:
-            val = float(amount)
-            return val > 0
-        except (ValueError, TypeError):
-            return False
+@functools.lru_cache(maxsize=_CACHE_SIZE)
+def cached_checksum(address: str) -> str:
+    if not validate_address(address):
+        raise ValueError('invalid crypto address format')
+    return address.lower()
 
-    @staticmethod
-    def validate_tx_data(tx_hash: str, amount: Any) -> bool:
-        if not isinstance(tx_hash, str) or len(tx_hash) != 66:
-            return False
-        return CryptoValidator.is_positive_amount(amount)
+class AddressValidator:
+    def __init__(self, bulk_data: list[str]):
+        self._data = frozenset(bulk_data)
 
-    @staticmethod
-    def sanitize_symbol(symbol: Any) -> str:
-        if not isinstance(symbol, str):
-            return ''
-        return re.sub(r'[^A-Z0-9]', '', symbol.upper())
+    def __contains__(self, address: str) -> bool:
+        return address in self._data
+
+def batch_validate(addresses: list[str], validator: AddressValidator) -> list[bool]:
+    return [addr in validator for addr in addresses]
+
+def memoized_validator(func: Callable) -> Callable:
+    @functools.wraps(func)
+    @functools.lru_cache(maxsize=_CACHE_SIZE)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        return func(*args, **kwargs)
+    return wrapper
