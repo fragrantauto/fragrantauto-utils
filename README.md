@@ -1,48 +1,48 @@
 # fragrantauto-utils
 
-A lightweight Python toolkit designed for automated interaction with decentralized exchange protocols and liquidity pools. It provides robust abstractions for transaction orchestration, price monitoring, and data parsing across EVM-compatible chains.
+A robust Python toolkit designed to streamline automated crypto-trading workflows and on-chain data retrieval. This library provides high-performance abstractions for interacting with major exchange APIs and monitoring smart contract events.
 
 ## Features
 
-*   **Gas-Optimized Transaction Dispatcher**: Automated fee estimation and nonce management to minimize failed transactions during high network congestion.
-*   **Real-time Liquidity Tracking**: High-performance streaming interface for monitoring pool reserves and price slippage via WebSocket providers.
-*   **Smart Contract Interaction Layer**: Simplified ABI handling for common DeFi primitives, supporting batching of swaps and multi-hop liquidity routing.
-*   **Exception Resiliency**: Built-in retry logic and circuit breakers for handling node RPC timeouts and transient chain reorganizations.
+*   **Exchange Aggregator:** Unified interface for spot and futures trading across Binance, OKX, and Bybit with built-in rate-limit handling.
+*   **On-Chain Oracle Hooks:** Lightweight asynchronous listeners for tracking contract events and wallet balances via Web3.py.
+*   **Execution Safety Layer:** Integrated slip-protection logic and automated order-validation schemas to prevent fat-finger execution errors.
+*   **Log-to-Discord:** Seamless logging utilities to stream critical trade alerts or liquidation warnings directly to private Discord channels.
 
 ## Installation
 
-Install the package via `pip` directly from the repository:
+Ensure you have Python 3.9+ installed. Install the package directly via pip:
 
 ```bash
-pip install git+https://github.com/Developer/fragrantauto-utils.git
+pip install fragrantauto-utils
 ```
 
-Ensure you have your environment variables configured for your preferred RPC provider:
+For developers requiring the latest cutting-edge patches, clone the repository:
 
 ```bash
-export RPC_URL="https://mainnet.infura.io/v3/YOUR_PROJECT_ID"
-export PRIVATE_KEY="your_wallet_private_key"
+git clone https://github.com/Developer/fragrantauto-utils.git
+cd fragrantauto-utils
+pip install -r requirements.txt
 ```
 
 ## Basic Usage
 
-The following example demonstrates how to initialize the swap client and execute a token exchange:
+The following example demonstrates how to initialize the exchange client and execute a market order:
 
 ```python
-from fragrantauto import SwapClient
+from fragrantauto.client import AutoExchange
 
-# Initialize client
-client = SwapClient(rpc_url="RPC_URL", private_key="PRIVATE_KEY")
+# Initialize with your API keys
+client = AutoExchange(api_key='YOUR_KEY', api_secret='YOUR_SECRET', exchange='binance')
 
-# Execute a swap of 1.0 ETH for DAI
-tx_hash = client.swap(
-    token_in="ETH",
-    token_out="DAI",
-    amount=1.0,
-    slippage=0.5
+# Execute a buy order for 0.05 BTC
+order = client.create_market_order(
+    symbol='BTC/USDT',
+    side='buy',
+    amount=0.05
 )
 
-print(f"Transaction successful: {tx_hash}")
+print(f"Order executed successfully: {order['id']}")
 ```
 
 ## License
