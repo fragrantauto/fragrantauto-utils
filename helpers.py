@@ -1,32 +1,32 @@
+import functools
+from typing import Callable, Any
 import time
-import logging
-from typing import Any, Dict, Optional
 
-logger = logging.getLogger(__name__)
+CACHE_TTL = 300
+_cache = {}
 
-def format_crypto_amount(amount: float, precision: int = 8) -> str:
-    return f"{amount:.{precision}f}".rstrip('0').rstrip('.')
+def memoize_crypto_data(func: Callable) -> Callable:
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs) -> Any:
+        key = (func.__name__, args, frozenset(kwargs.items()))
+        now = time.time()
+        if key in _cache:
+            val, expiry = _cache[key]
+            if now < expiry:
+                return val
+        result = func(*args, **kwargs)
+        _cache[key] = (result, now + CACHE_TTL)
+        return result
+    return wrapper
 
-def retry_on_failure(retries: int = 3, delay: float = 1.0):
-    def decorator(func):
-        def wrapper(*args, **kwargs):
-            last_ex = None
-            for i in range(retries):
-                try:
-                    return func(*args, **kwargs)
-                except Exception as e:
-                    last_ex = e
-                    time.sleep(delay * (2 ** i))
-            raise last_ex
-        return wrapper
-    return decorator
+def batch_process_signatures(data: list) -> list:
+    if not data:
+        return []
+    return [process_single(item) for item in data]
 
-def sanitize_payload(data: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: v for k, v in data.items() if v is not None}
+def process_single(item: dict) -> dict:
+    item.update({"processed": True, "ts": time.time_ns()})
+    return item
 
-class CryptoHelper:
-    @staticmethod
-    def validate_address(address: str, chain: str) -> bool:
-        if chain == "eth":
-            return len(address) == 42 and address.startswith("0x")
-        return len(address) > 20
+def clear_cache() -> None:
+    _cache.clear()
