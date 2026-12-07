@@ -1,20 +1,26 @@
-import re
+from typing import Any, Dict
 
-ADDRESS_PATTERN = re.compile(r'^0x[a-fA-F0-9]{40}$')
-
-class ValidationError(Exception):
-    pass
-
-def validate_crypto_input(address: str, amount: float) -> bool:
-    if not isinstance(address, str) or not ADDRESS_PATTERN.match(address):
-        raise ValidationError(f'Invalid address format: {address}')
-    if not isinstance(amount, (int, float)) or amount <= 0:
-        raise ValidationError(f'Invalid amount: {amount}')
+def validate_crypto_payload(data: Any) -> bool:
+    if not isinstance(data, dict):
+        return False
+    required = {'symbol', 'amount', 'price'}
+    if not all(key in data for key in required):
+        return False
+    if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
+        return False
+    if not isinstance(data['price'], (int, float)) or data['price'] <= 0:
+        return False
     return True
 
-def validate_transaction_data(payload: dict) -> None:
-    required = {'address', 'amount', 'symbol'}
-    if not required.issubset(payload.keys()):
-        missing = required - payload.keys()
-        raise ValidationError(f'Missing required fields: {missing}')
-    validate_crypto_input(payload['address'], payload['amount'])
+def process_stream(payloads: list) -> None:
+    for entry in payloads:
+        try:
+            if not validate_crypto_payload(entry):
+                continue
+            execute_trade(entry)
+        except Exception:
+            continue
+
+def execute_trade(data: Dict) -> None:
+    # Placeholder for trade logic
+    pass
