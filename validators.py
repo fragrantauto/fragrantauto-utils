@@ -1,26 +1,29 @@
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
-def validate_crypto_payload(data: Any) -> bool:
-    if not isinstance(data, dict):
-        return False
-    required = {'symbol', 'amount', 'price'}
-    if not all(key in data for key in required):
-        return False
-    if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
-        return False
+class ValidationError(Exception):
+    pass
+
+def validate_order_data(data: Dict[str, Any]) -> bool:
+    required_keys = {'symbol', 'side', 'quantity', 'price'}
+    if not all(k in data for k in required_keys):
+        raise ValidationError('missing required keys')
+    
+    if not isinstance(data['quantity'], (int, float)) or data['quantity'] <= 0:
+        raise ValidationError('invalid quantity')
+        
     if not isinstance(data['price'], (int, float)) or data['price'] <= 0:
-        return False
+        raise ValidationError('invalid price')
+        
+    if data['side'] not in {'buy', 'sell'}:
+        raise ValidationError('invalid side')
+        
     return True
 
-def process_stream(payloads: list) -> None:
-    for entry in payloads:
-        try:
-            if not validate_crypto_payload(entry):
-                continue
-            execute_trade(entry)
-        except Exception:
-            continue
-
-def execute_trade(data: Dict) -> None:
-    # Placeholder for trade logic
-    pass
+def validate_api_response(response: Optional[Dict[str, Any]]) -> bool:
+    if not response or not isinstance(response, dict):
+        raise ValidationError('malformed api response')
+        
+    if 'error' in response:
+        raise ValidationError(f"api error: {response['error']}")
+        
+    return True
