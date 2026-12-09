@@ -1,45 +1,31 @@
 import logging
-import os
 import sys
-from logging.handlers import RotatingFileHandler
+from typing import Optional
 
+class CryptoLogger:
+    def __init__(self, name: str = 'fragrantauto', level: int = logging.INFO):
+        self.logger = logging.getLogger(name)
+        self.logger.setLevel(level)
+        self._setup_handler()
 
-def setup_logger(
-    name: str = "fragrantauto",
-    log_file: str = "logs/crypto_trader.log",
-    level: int = logging.INFO,
-    max_bytes: int = 5 * 1024 * 1024,
-    backup_count: int = 5,
-) -> logging.Logger:
-    log_dir = os.path.dirname(log_file)
-    if log_dir:
-        os.makedirs(log_dir, exist_ok=True)
+    def _setup_handler(self) -> None:
+        handler = logging.StreamHandler(sys.stdout)
+        formatter = logging.Formatter(
+            '%(asctime)s | %(levelname)s | %(name)s | %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+        handler.setFormatter(formatter)
+        if not self.logger.handlers:
+            self.logger.addHandler(handler)
 
-    logger = logging.getLogger(name)
-    logger.setLevel(level)
+    def info(self, msg: str) -> None:
+        self.logger.info(msg)
 
-    if logger.hasHandlers():
-        logger.handlers.clear()
+    def error(self, msg: str, exc: Optional[Exception] = None) -> None:
+        if exc:
+            self.logger.error(f'{msg}: {str(exc)}')
+        else:
+            self.logger.error(msg)
 
-    formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-
-    file_handler = RotatingFileHandler(
-        filename=log_file,
-        maxBytes=max_bytes,
-        backupCount=backup_count,
-        encoding="utf-8",
-    )
-    file_handler.setFormatter(formatter)
-    file_handler.setLevel(level)
-
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setFormatter(formatter)
-    console_handler.setLevel(level)
-
-    logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
-
-    return logger
+def get_logger(name: str = 'fragrantauto') -> logging.Logger:
+    return CryptoLogger(name).logger
