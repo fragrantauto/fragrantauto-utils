@@ -1,29 +1,21 @@
-from typing import Any, Dict, Optional
+import re
+from typing import Pattern
 
-class ValidationError(Exception):
-    pass
+ADDRESS_PATTERN: Pattern[str] = re.compile(r'^0x[a-fA-F0-9]{40}$')
 
-def validate_order_data(data: Dict[str, Any]) -> bool:
-    required_keys = {'symbol', 'side', 'quantity', 'price'}
-    if not all(k in data for k in required_keys):
-        raise ValidationError('missing required keys')
-    
-    if not isinstance(data['quantity'], (int, float)) or data['quantity'] <= 0:
-        raise ValidationError('invalid quantity')
-        
-    if not isinstance(data['price'], (int, float)) or data['price'] <= 0:
-        raise ValidationError('invalid price')
-        
-    if data['side'] not in {'buy', 'sell'}:
-        raise ValidationError('invalid side')
-        
-    return True
+def validate_eth_address(address: str) -> bool:
+    """Validate ethereum address format."""
+    return bool(ADDRESS_PATTERN.match(address))
 
-def validate_api_response(response: Optional[Dict[str, Any]]) -> bool:
-    if not response or not isinstance(response, dict):
-        raise ValidationError('malformed api response')
-        
-    if 'error' in response:
-        raise ValidationError(f"api error: {response['error']}")
-        
-    return True
+def validate_amount(amount: float) -> bool:
+    """Validate positive crypto transaction amount."""
+    return isinstance(amount, (int, float)) and amount > 0
+
+def validate_chain_id(chain_id: int) -> bool:
+    """Validate supported evm chain identifier."""
+    return isinstance(chain_id, int) and chain_id > 0
+
+def validate_payload(data: dict) -> bool:
+    """Validate structure of transaction payload."""
+    required_keys = {'to', 'value', 'data'}
+    return all(key in data for key in required_keys)
