@@ -1,32 +1,37 @@
-import hashlib
-import hmac
-from typing import Dict, Any
-from decimal import Decimal
+import functools
+import time
+from typing import Any, Callable, Dict
 
-def normalize_amount(value: Any) -> Decimal:
-    return Decimal(str(value)).quantize(Decimal('1.00000000'))
+_CACHE: Dict[tuple, Any] = {}
 
-def generate_signature(api_secret: str, payload: str) -> str:
-    return hmac.new(
-        api_secret.encode('utf-8'),
-        payload.encode('utf-8'),
-        hashlib.sha256
-    ).hexdigest()
 
-def format_order_params(params: Dict[str, Any]) -> str:
-    sorted_keys = sorted(params.keys())
-    return '&'.join([f"{k}={params[k]}" for k in sorted_keys])
+def lru_cache_persistent(ttl: int = 60) -> Callable:
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            key = (func.__name__, args, frozenset(kwargs.items()))
+            now = time.monotonic()
+            if key in _CACHE:
+                timestamp, result = _CACHE[key]
+                if now - timestamp < ttl:
+                    return result
+            result = func(*args, **kwargs)
+            _CACHE[key] = (now, result)
+            return result
+        return wrapper
+    return decorator
 
-class CryptoDataProcessor:
+
+def batch_process(data: list, size: int = 100):
+    for i in range(0, len(data), size):
+        yield data[i:i + size]
+
+
+class PerformanceOptimizer:
     @staticmethod
-    def sanitize_ticker(symbol: str) -> str:
-        return symbol.strip().upper().replace('/', '').replace('_', '')
-
-    @staticmethod
-    def calculate_mid_price(bid: str, ask: str) -> Decimal:
-        return (Decimal(bid) + Decimal(ask)) / 2
-
-    @staticmethod
-    def validate_payload(data: Dict[str, Any]) -> bool:
-        required = {'symbol', 'side', 'amount', 'price'}
-        return all(key in data for key in required)
+    def execute_optimized(func: Callable, items: list) -> list:
+        """Process crypto data chunks efficiently."""
+        results = []
+        for batch in batch_process(items):
+            results.extend([func(item) for item in batch])
+        return results
