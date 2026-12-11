@@ -1,31 +1,28 @@
 import logging
-import sys
-from typing import Optional
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
-class CryptoLogger:
-    def __init__(self, name: str = 'fragrantauto', level: int = logging.INFO):
-        self.logger = logging.getLogger(name)
-        self.logger.setLevel(level)
-        self._setup_handler()
+def get_logger(name: str, log_file: str = 'app.log') -> logging.Logger:
+    path = Path(log_file)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    def _setup_handler(self) -> None:
-        handler = logging.StreamHandler(sys.stdout)
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+
+    if not logger.handlers:
+        handler = RotatingFileHandler(
+            log_file,
+            maxBytes=5 * 1024 * 1024,
+            backupCount=3
+        )
         formatter = logging.Formatter(
-            '%(asctime)s | %(levelname)s | %(name)s | %(message)s',
-            datefmt='%Y-%m-%d %H:%M:%S'
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
         )
         handler.setFormatter(formatter)
-        if not self.logger.handlers:
-            self.logger.addHandler(handler)
+        logger.addHandler(handler)
 
-    def info(self, msg: str) -> None:
-        self.logger.info(msg)
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
-    def error(self, msg: str, exc: Optional[Exception] = None) -> None:
-        if exc:
-            self.logger.error(f'{msg}: {str(exc)}')
-        else:
-            self.logger.error(msg)
-
-def get_logger(name: str = 'fragrantauto') -> logging.Logger:
-    return CryptoLogger(name).logger
+    return logger
