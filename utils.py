@@ -1,33 +1,29 @@
+from typing import List, Dict, Optional
 import hashlib
 import hmac
-import time
-from typing import Dict, Any
-from urllib.parse import urlencode
 
-def generate_signature(api_secret: str, params: Dict[str, Any]) -> str:
-    query_string = urlencode(sorted(params.items()))
+def calculate_signature(secret: str, message: str) -> str:
+    """Generates an HMAC-SHA256 signature for API requests."""
     return hmac.new(
-        api_secret.encode('utf-8'),
-        query_string.encode('utf-8'),
+        secret.encode(),
+        message.encode(),
         hashlib.sha256
     ).hexdigest()
 
-def format_order_payload(symbol: str, side: str, quantity: float, price: float) -> Dict[str, Any]:
-    return {
-        'symbol': symbol.upper(),
-        'side': side.upper(),
-        'type': 'LIMIT',
-        'quantity': str(quantity),
-        'price': str(price),
-        'timestamp': int(time.time() * 1000)
-    }
+def format_order_params(params: Dict[str, str]) -> str:
+    """Sorts and formats parameters into a query string."""
+    return "&".join([f"{k}={v}" for k, v in sorted(params.items())])
 
-def validate_ticker_data(data: Dict[str, Any]) -> bool:
-    required_fields = {'symbol', 'price', 'volume'}
-    return all(field in data for field in required_fields)
+def validate_ticker(ticker: str, allowed_markets: List[str]) -> bool:
+    """Checks if the ticker exists in the allowed market list."""
+    return ticker.upper() in [m.upper() for m in allowed_markets]
 
-def sanitize_crypto_amount(amount: str) -> float:
-    try:
-        return float(amount)
-    except (ValueError, TypeError):
-        return 0.0
+def calculate_fee(amount: float, rate: float = 0.001) -> float:
+    """Computes trade execution fee based on percentage rate."""
+    return round(amount * rate, 8)
+
+def parse_price_impact(current: float, target: float) -> Optional[float]:
+    """Calculates slippage percentage between current and target prices."""
+    if current <= 0:
+        return None
+    return ((target - current) / current) * 100
