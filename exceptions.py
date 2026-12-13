@@ -2,20 +2,22 @@ class FragrantAutoError(Exception):
     """Base exception for fragrantauto-utils."""
 
 class ExchangeConnectionError(FragrantAutoError):
-    """Raised when the crypto exchange API is unreachable."""
+    """Raised when the crypto exchange is unreachable."""
 
 class InsufficientBalanceError(FragrantAutoError):
-    """Raised when account balance is below trade requirement."""
+    """Raised when wallet balance is below threshold."""
 
-class OrderPlacementError(FragrantAutoError):
-    """Raised when an order fails to execute."""
+class ValidationError(FragrantAutoError):
+    """Raised for malformed crypto asset data."""
 
-class RateLimitExceeded(FragrantAutoError):
-    """Raised when API rate limits are reached."""
+class RateLimitError(FragrantAutoError):
+    """Raised when API rate limits are exceeded."""
 
-class ConfigurationError(FragrantAutoError):
-    """Raised for invalid user configuration inputs."""
-
-def raise_if_invalid(condition: bool, message: str, exception_class: type = FragrantAutoError):
-    if not condition:
-        raise exception_class(message)
+def handle_crypto_error(err: Exception) -> None:
+    if isinstance(err, (ExchangeConnectionError, RateLimitError)):
+        raise ConnectionRefusedError(f"Network constraint: {err}")
+    if isinstance(err, InsufficientBalanceError):
+        raise ValueError(f"Funds unavailable: {err}")
+    if isinstance(err, ValidationError):
+        raise TypeError(f"Invalid asset format: {err}")
+    raise FragrantAutoError(f"Unexpected system failure: {err}")
