@@ -1,30 +1,28 @@
-from typing import List, Dict, Optional
-from decimal import Decimal, ROUND_HALF_UP
+import time
+import functools
+import requests
+from typing import Callable, Any
 
-def calculate_order_metrics(prices: List[str], volumes: List[str]) -> Dict[str, str]:
-    if len(prices) != len(volumes):
-        raise ValueError("Mismatched input length")
-    
-    total_value = sum(Decimal(p) * Decimal(v) for p, v in zip(prices, volumes))
-    total_volume = sum(Decimal(v) for v in volumes)
-    
-    avg_price = total_value / total_volume if total_volume > 0 else Decimal("0")
-    
-    return {
-        "volume": str(total_volume.quantize(Decimal("0.0001"))),
-        "vwap": str(avg_price.quantize(Decimal("0.00000001"))),
-        "notional": str(total_value.quantize(Decimal("0.01")))
-    }
+def retry_network_call(retries: int = 3, delay: float = 1.0, backoff: float = 2.0) -> Callable:
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            current_delay = delay
+            for attempt in range(1, retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except (requests.ConnectionError, requests.Timeout) as e:
+                    if attempt == retries:
+                        raise e
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
 
-def sanitize_ticker(symbol: str) -> str:
-    return symbol.strip().upper().replace("/", "_")
-
-def format_crypto_amount(amount: float, precision: int = 8) -> str:
-    fmt = f"{{:.{precision}f}}"
-    return fmt.format(amount).rstrip("0").rstrip(".")
-
-def validate_transaction_flow(payload: Optional[Dict]) -> bool:
-    required_keys = {"symbol", "side", "quantity"}
-    if not payload:
-        return False
-    return required_keys.issubset(payload.keys())
+class NetworkProcessor:
+    @retry_network_call(retries=3, delay=0.5)
+    def fetch_exchange_rate(self, endpoint: str) -> dict:
+        response = requests.get(endpoint, timeout=5)
+        response.raise_for_status()
+        return response.json()
