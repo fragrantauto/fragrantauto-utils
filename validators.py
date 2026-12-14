@@ -1,21 +1,29 @@
-import re
-from typing import Pattern
+import time
+import functools
+import logging
+from typing import Callable, Any
 
-ADDRESS_PATTERN: Pattern[str] = re.compile(r'^0x[a-fA-F0-9]{40}$')
+logger = logging.getLogger(__name__)
 
-def validate_eth_address(address: str) -> bool:
-    """Validate ethereum address format."""
-    return bool(ADDRESS_PATTERN.match(address))
+def with_retry(retries: int = 3, delay: float = 1.0, backoff: float = 2.0):
+    def decorator(func: Callable):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            local_delay = delay
+            for attempt in range(retries):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == retries - 1:
+                        logger.error(f"failed after {retries} attempts: {e}")
+                        raise
+                    time.sleep(local_delay)
+                    local_delay *= backoff
+            return None
+        return wrapper
+    return decorator
 
-def validate_amount(amount: float) -> bool:
-    """Validate positive crypto transaction amount."""
-    return isinstance(amount, (int, float)) and amount > 0
-
-def validate_chain_id(chain_id: int) -> bool:
-    """Validate supported evm chain identifier."""
-    return isinstance(chain_id, int) and chain_id > 0
-
-def validate_payload(data: dict) -> bool:
-    """Validate structure of transaction payload."""
-    required_keys = {'to', 'value', 'data'}
-    return all(key in data for key in required_keys)
+def validate_network_response(response: dict) -> bool:
+    if not response or "error" in response:
+        return False
+    return True
