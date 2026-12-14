@@ -1,33 +1,36 @@
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Optional
-
-LOG_DIR = Path("logs")
-LOG_FILE = LOG_DIR / "fragrantauto.log"
 
 
-def setup_logger(name: str = "fragrantauto", level: int = logging.INFO) -> logging.Logger:
-    LOG_DIR.mkdir(exist_ok=True)
-    
+def setup_logger(name: str, log_file: str = "fragrantauto.log") -> logging.Logger:
+    log_path = Path("logs")
+    log_path.mkdir(exist_ok=True)
+
     logger = logging.getLogger(name)
-    logger.setLevel(level)
-    
-    formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-    
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    
+    logger.setLevel(logging.INFO)
+
+    if logger.hasHandlers():
+        return logger
+
     file_handler = RotatingFileHandler(
-        LOG_FILE, 
-        maxBytes=10 * 1024 * 1024, 
-        backupCount=5
+        log_path / log_file,
+        maxBytes=10 * 1024 * 1024,
+        backupCount=5,
+        encoding="utf-8",
+    )
+    file_handler.setLevel(logging.INFO)
+
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+
+    formatter = logging.Formatter(
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
     file_handler.setFormatter(formatter)
+    console_handler.setFormatter(formatter)
+
     logger.addHandler(file_handler)
-    
+    logger.addHandler(console_handler)
+
     return logger
