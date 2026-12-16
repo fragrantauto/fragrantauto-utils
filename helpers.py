@@ -1,32 +1,27 @@
-import functools
-from typing import Callable, Any
+import decimal
 import time
+from typing import Any, Dict
 
-CACHE_TTL = 300
-_cache = {}
 
-def memoize_crypto_data(func: Callable) -> Callable:
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs) -> Any:
-        key = (func.__name__, args, frozenset(kwargs.items()))
-        now = time.time()
-        if key in _cache:
-            val, expiry = _cache[key]
-            if now < expiry:
-                return val
-        result = func(*args, **kwargs)
-        _cache[key] = (result, now + CACHE_TTL)
-        return result
-    return wrapper
+class CryptoPrecision:
+    @staticmethod
+    def to_satoshis(amount: float | str) -> int:
+        return int(decimal.Decimal(str(amount)) * decimal.Decimal("100000000"))
 
-def batch_process_signatures(data: list) -> list:
-    if not data:
-        return []
-    return [process_single(item) for item in data]
+    @staticmethod
+    def from_satoshis(satoshis: int) -> decimal.Decimal:
+        return decimal.Decimal(satoshis) / decimal.Decimal("100000000"))
 
-def process_single(item: dict) -> dict:
-    item.update({"processed": True, "ts": time.time_ns()})
-    return item
 
-def clear_cache() -> None:
-    _cache.clear()
+def current_timestamp_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def sanitize_order_params(params: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: v for k, v in params.items() if v is not None}
+
+
+def calculate_spread(bid: float, ask: float) -> decimal.Decimal:
+    b = decimal.Decimal(str(bid))
+    a = decimal.Decimal(str(ask))
+    return (a - b) / a * decimal.Decimal("100")
