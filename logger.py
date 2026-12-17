@@ -1,25 +1,31 @@
 import logging
-from logging.handlers import RotatingFileHandler
-from pathlib import Path
+import functools
+import time
+from typing import Callable, Any
 
-def get_logger(name: str, log_file: str = "fragrantauto.log") -> logging.Logger:
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+class PerformanceLogger:
+    def __init__(self, name: str = "fragrantauto"):
+        self.logger = logging.getLogger(name)
+        self.logger.setLevel(logging.INFO)
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+        self.logger.addHandler(handler)
 
-    if not logger.handlers:
-        formatter = logging.Formatter(
-            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-        )
+    def profile(self, func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            start = time.perf_counter()
+            result = func(*args, **kwargs)
+            duration = time.perf_counter() - start
+            if duration > 0.1:
+                self.logger.warning(f"slow execution in {func.__name__}: {duration:.4f}s")
+            return result
+        return wrapper
 
-        file_handler = RotatingFileHandler(
-            log_file, maxBytes=10 * 1024 * 1024, backupCount=5
-        )
-        file_handler.setFormatter(formatter)
+    def info(self, msg: str) -> None:
+        self.logger.info(msg)
 
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
+    def error(self, msg: str) -> None:
+        self.logger.error(msg)
 
-        logger.addHandler(file_handler)
-        logger.addHandler(console_handler)
-
-    return logger
+log = PerformanceLogger()
