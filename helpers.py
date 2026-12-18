@@ -1,27 +1,24 @@
-import decimal
-import time
-from typing import Any, Dict
+import secrets
+import re
+from typing import Union
 
+def validate_evm_address(address: str) -> bool:
+    return bool(re.match(r"^0x[a-fA-F0-9]{40}$", address))
 
-class CryptoPrecision:
-    @staticmethod
-    def to_satoshis(amount: float | str) -> int:
-        return int(decimal.Decimal(str(amount)) * decimal.Decimal("100000000"))
+def format_address_display(address: str) -> str:
+    if not validate_evm_address(address):
+        return "Invalid Address"
+    return f"{address[:6]}...{address[-4:]}"
 
-    @staticmethod
-    def from_satoshis(satoshis: int) -> decimal.Decimal:
-        return decimal.Decimal(satoshis) / decimal.Decimal("100000000"))
+def convert_to_base_unit(amount: Union[int, float], decimals: int = 18) -> int:
+    return int(amount * (10 ** decimals))
 
+def convert_from_base_unit(amount: int, decimals: int = 18) -> float:
+    return amount / (10 ** decimals)
 
-def current_timestamp_ms() -> int:
-    return int(time.time() * 1000)
+def generate_secure_token(length: int = 32) -> str:
+    return secrets.token_hex(length // 2)
 
-
-def sanitize_order_params(params: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: v for k, v in params.items() if v is not None}
-
-
-def calculate_spread(bid: float, ask: float) -> decimal.Decimal:
-    b = decimal.Decimal(str(bid))
-    a = decimal.Decimal(str(ask))
-    return (a - b) / a * decimal.Decimal("100")
+def sanitize_hex(hex_str: str) -> str:
+    clean = hex_str.strip().lower()
+    return clean if clean.startswith("0x") else f"0x{clean}"
