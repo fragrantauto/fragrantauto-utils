@@ -1,17 +1,30 @@
 class FragrantAutoError(Exception):
-    """Base exception for fragrantauto-utils."""
     pass
 
-class ValidationError(FragrantAutoError):
-    """Raised when input data validation fails."""
-    def __init__(self, message: str, field: str = None):
-        super().__init__(message)
-        self.field = field
 
-class CryptoDataError(FragrantAutoError):
-    """Raised when cryptographic payload processing fails."""
+class CryptoError(FragrantAutoError):
     pass
 
-class ConfigError(FragrantAutoError):
-    """Raised for configuration and environment errors."""
+
+class InsufficientFundsError(CryptoError):
+    def __init__(self, required: float, available: float) -> None:
+        super().__init__(f'Required {required} but only {available} available')
+        self.required = required
+        self.available = available
+
+
+class InvalidAddressError(CryptoError):
+    def __init__(self, address: str) -> None:
+        super().__init__(f'Invalid crypto address: {address}')
+        self.address = address
+
+
+class NetworkTimeoutError(CryptoError):
+    def __init__(self, endpoint: str, timeout: int) -> None:
+        super().__init__(f'Timeout connecting to {endpoint} after {timeout}s')
+        self.endpoint = endpoint
+        self.timeout = timeout
+
+
+class SignatureError(CryptoError):
     pass
