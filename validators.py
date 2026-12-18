@@ -1,29 +1,26 @@
-import time
-import functools
-import logging
-from typing import Callable, Any
+import re
 
-logger = logging.getLogger(__name__)
 
-def with_retry(retries: int = 3, delay: float = 1.0, backoff: float = 2.0):
-    def decorator(func: Callable):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs) -> Any:
-            local_delay = delay
-            for attempt in range(retries):
-                try:
-                    return func(*args, **kwargs)
-                except Exception as e:
-                    if attempt == retries - 1:
-                        logger.error(f"failed after {retries} attempts: {e}")
-                        raise
-                    time.sleep(local_delay)
-                    local_delay *= backoff
-            return None
-        return wrapper
-    return decorator
-
-def validate_network_response(response: dict) -> bool:
-    if not response or "error" in response:
+def validate_ethereum_address(address: str) -> bool:
+    if not isinstance(address, str):
         return False
-    return True
+    return bool(re.match(r"^0x[a-fA-F0-9]{40}$", address))
+
+
+def validate_bitcoin_address(address: str) -> bool:
+    if not isinstance(address, str):
+        return False
+    bTC_REGEX = r"^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}$"
+    return bool(re.match(bTC_REGEX, address))
+
+
+def validate_transaction_hash(tx_hash: str) -> bool:
+    if not isinstance(tx_hash, str):
+        return False
+    return bool(re.match(r"^0x([A-Fa-f0-9]{64})$", tx_hash))
+
+
+def validate_gwei_amount(gwei: int | float) -> bool:
+    if not isinstance(gwei, (int, float)):
+        return False
+    return gwei >= 0
