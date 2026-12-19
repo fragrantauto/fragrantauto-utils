@@ -1,31 +1,35 @@
 import logging
-import functools
-import time
-from typing import Callable, Any
+import sys
+from typing import Optional
 
-class PerformanceLogger:
-    def __init__(self, name: str = "fragrantauto"):
+class FragrantLogger:
+    """Centralized logging utility for fragrantauto-utils."""
+
+    def __init__(self, name: str, level: int = logging.INFO) -> None:
         self.logger = logging.getLogger(name)
-        self.logger.setLevel(logging.INFO)
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+        self.logger.setLevel(level)
+        self._setup_handler()
+
+    def _setup_handler(self) -> None:
+        """Configure stream handler for stdout."""
+        handler = logging.StreamHandler(sys.stdout)
+        formatter = logging.Formatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        )
+        handler.setFormatter(formatter)
         self.logger.addHandler(handler)
 
-    def profile(self, func: Callable) -> Callable:
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            start = time.perf_counter()
-            result = func(*args, **kwargs)
-            duration = time.perf_counter() - start
-            if duration > 0.1:
-                self.logger.warning(f"slow execution in {func.__name__}: {duration:.4f}s")
-            return result
-        return wrapper
-
     def info(self, msg: str) -> None:
+        """Log info level message."""
         self.logger.info(msg)
 
-    def error(self, msg: str) -> None:
-        self.logger.error(msg)
+    def error(self, msg: str, exc: Optional[Exception] = None) -> None:
+        """Log error level message with optional exception."""
+        if exc:
+            self.logger.error(f"{msg}: {exc}", exc_info=True)
+        else:
+            self.logger.error(msg)
 
-log = PerformanceLogger()
+def get_logger(name: str) -> FragrantLogger:
+    """Factory function for logger instances."""
+    return FragrantLogger(name)
