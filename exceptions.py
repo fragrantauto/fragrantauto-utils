@@ -1,30 +1,21 @@
-class FragrantAutoError(Exception):
+class CryptoUtilsError(Exception):
     pass
 
-
-class CryptoError(FragrantAutoError):
-    pass
-
-
-class InsufficientFundsError(CryptoError):
-    def __init__(self, required: float, available: float) -> None:
-        super().__init__(f'Required {required} but only {available} available')
-        self.required = required
-        self.available = available
-
-
-class InvalidAddressError(CryptoError):
-    def __init__(self, address: str) -> None:
-        super().__init__(f'Invalid crypto address: {address}')
+class InvalidAddressError(CryptoUtilsError):
+    def __init__(self, address: str, message: str = "Invalid cryptocurrency address format"):
         self.address = address
+        super().__init__(f"{message}: {address}")
 
+class UnsupportedChainError(CryptoUtilsError):
+    def __init__(self, chain_id: int | str, message: str = "Unsupported blockchain network"):
+        self.chain_id = chain_id
+        super().__init__(f"{message}: {chain_id}")
 
-class NetworkTimeoutError(CryptoError):
-    def __init__(self, endpoint: str, timeout: int) -> None:
-        super().__init__(f'Timeout connecting to {endpoint} after {timeout}s')
-        self.endpoint = endpoint
-        self.timeout = timeout
+class DecimalsError(CryptoUtilsError):
+    def __init__(self, value: int | float, message: str = "Invalid token decimals conversion"):
+        self.value = value
+        super().__init__(f"{message}: {value}")
 
-
-class SignatureError(CryptoError):
-    pass
+class SignatureVerificationError(CryptoUtilsError):
+    def __init__(self, message: str = "Cryptographic signature verification failed"):
+        super().__init__(message)
