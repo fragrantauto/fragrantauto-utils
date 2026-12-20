@@ -2,34 +2,30 @@ import logging
 import sys
 from typing import Optional
 
-class FragrantLogger:
-    """Centralized logging utility for fragrantauto-utils."""
-
-    def __init__(self, name: str, level: int = logging.INFO) -> None:
-        self.logger = logging.getLogger(name)
-        self.logger.setLevel(level)
-        self._setup_handler()
-
-    def _setup_handler(self) -> None:
-        """Configure stream handler for stdout."""
+def get_logger(name: str, level: int = logging.INFO) -> logging.Logger:
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
+    
+    if not logger.handlers:
         handler = logging.StreamHandler(sys.stdout)
         formatter = logging.Formatter(
-            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+            '%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
         )
         handler.setFormatter(formatter)
-        self.logger.addHandler(handler)
+        logger.addHandler(handler)
+    
+    return logger
 
-    def info(self, msg: str) -> None:
-        """Log info level message."""
-        self.logger.info(msg)
+class CryptoLogger:
+    def __init__(self, name: str):
+        self.logger = get_logger(name)
 
-    def error(self, msg: str, exc: Optional[Exception] = None) -> None:
-        """Log error level message with optional exception."""
-        if exc:
-            self.logger.error(f"{msg}: {exc}", exc_info=True)
-        else:
-            self.logger.error(msg)
+    def info(self, msg: str, *args, **kwargs) -> None:
+        self.logger.info(msg, *args, **kwargs)
 
-def get_logger(name: str) -> FragrantLogger:
-    """Factory function for logger instances."""
-    return FragrantLogger(name)
+    def error(self, msg: str, *args, **kwargs) -> None:
+        self.logger.error(msg, *args, **kwargs)
+
+    def debug(self, msg: str, *args, **kwargs) -> None:
+        self.logger.debug(msg, *args, **kwargs)
