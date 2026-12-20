@@ -1,52 +1,38 @@
 # fragrantauto-utils
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A robust Python toolkit designed to streamline automated crypto-trading workflows and on-chain data retrieval. This library provides high-performance abstractions for interacting with major exchange APIs and monitoring smart contract events.
+A high-performance Python toolkit designed for automated interactions with EVM-compatible blockchains and decentralized finance protocols. It provides developers with the essential building blocks for execution optimization, gas management, and wallet orchestration in competitive crypto environments.
 
-## Features
+### Key Features
+*   **Asynchronous Execution:** Built on top of `web3.py` and `aiohttp` for non-blocking transaction broadcasting and real-time event monitoring.
+*   **Smart Gas Strategy:** Real-time EIP-1559 gas price modeling that balances inclusion speed with cost efficiency during high network congestion.
+*   **DEX Aggregator Utilities:** Simplified interfaces for multi-hop pathfinding and price impact calculation across Uniswap V3 and legacy V2 forks.
+*   **Atomic Transaction Batching:** Support for multicall contracts to reduce gas overhead and ensure state consistency during complex arbitrage sequences.
 
-*   **Exchange Aggregator:** Unified interface for spot and futures trading across Binance, OKX, and Bybit with built-in rate-limit handling.
-*   **On-Chain Oracle Hooks:** Lightweight asynchronous listeners for tracking contract events and wallet balances via Web3.py.
-*   **Execution Safety Layer:** Integrated slip-protection logic and automated order-validation schemas to prevent fat-finger execution errors.
-*   **Log-to-Discord:** Seamless logging utilities to stream critical trade alerts or liquidation warnings directly to private Discord channels.
+### Installation
 
-## Installation
-
-Ensure you have Python 3.9+ installed. Install the package directly via pip:
+Install the package via pip:
 
 ```bash
 pip install fragrantauto-utils
 ```
 
-For developers requiring the latest cutting-edge patches, clone the repository:
+### Quick Start
 
-```bash
-git clone https://github.com/Developer/fragrantauto-utils.git
-cd fragrantauto-utils
-pip install -r requirements.txt
-```
-
-## Basic Usage
-
-The following example demonstrates how to initialize the exchange client and execute a market order:
+Execute a token swap with optimized gas parameters using the following pattern:
 
 ```python
-from fragrantauto.client import AutoExchange
+import asyncio
+from fragrantauto_utils import DexClient, WalletManager
 
-# Initialize with your API keys
-client = AutoExchange(api_key='YOUR_KEY', api_secret='YOUR_SECRET', exchange='binance')
-
-# Execute a buy order for 0.05 BTC
-order = client.create_market_order(
-    symbol='BTC/USDT',
-    side='buy',
-    amount=0.05
-)
-
-print(f"Order executed successfully: {order['id']}")
-```
-
-## License
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-Distributed under the MIT License. See `LICENSE` for more information.
+async def run_swap():
+    # Initialize the client
+    client = DexClient(rpc_url="https://eth-mainnet.example.com")
+    wallet = WalletManager(private_key="0x...")
+    
+    # Execute a swap on Uniswap V3
+    tx_receipt = await client.swap_tokens(
+        account=wallet,
+        token_in="0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",  # WETH
+        token_out="0xdAC17F958D2ee523a2206206994597C13D831ec7", # USDT
+        amount
