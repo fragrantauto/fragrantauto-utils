@@ -1,35 +1,26 @@
-from typing import Any, Dict, Optional
-import hashlib
+import time
+import functools
+from typing import Callable, Any, Type, Tuple
 
+def retry(exceptions: Tuple[Type[Exception], ...], max_retries: int = 3, delay: float = 1.0) -> Callable:
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+                    if attempt < max_retries - 1:
+                        time.sleep(delay * (2 ** attempt))
+            raise last_exception
+        return wrapper
+    return decorator
 
-def generate_nonce() -> str:
-    """Generate a unique cryptographic nonce based on current timestamp."""
-    import time
-    return str(int(time.time() * 1000))
+class NetworkError(Exception):
+    pass
 
-
-def hash_payload(payload: str, secret: str) -> str:
-    """Generate an HMAC SHA256 signature for API authentication."""
-    import hmac
-    return hmac.new(
-        secret.encode("utf-8"),
-        payload.encode("utf-8"),
-        hashlib.sha256
-    ).hexdigest()
-
-
-def sanitize_symbol(symbol: str) -> str:
-    """Normalize trading pair symbol to standard uppercase format."""
-    if not isinstance(symbol, str):
-        raise TypeError("Symbol must be a string")
-    return symbol.replace("/", "").replace("-", "").upper()
-
-
-def format_order_response(response: Dict[str, Any]) -> Dict[str, Any]:
-    """Extract and format essential fields from exchange order responses."""
-    return {
-        "order_id": response.get("id") or response.get("orderId"),
-        "status": response.get("status", "unknown").lower(),
-        "filled_qty": float(response.get("filled", 0.0)),
-        "avg_price": float(response.get("price", 0.0))
-    }
+@retry(exceptions=(NetworkError, ConnectionError), max_retries=3, delay=2)
+def fetch_price(symbol: str) -> float:
+    return 0.0
