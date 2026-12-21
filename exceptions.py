@@ -1,21 +1,24 @@
-class CryptoUtilsError(Exception):
-    pass
+class FragrantAutoError(Exception):
+    """Base exception for fragrantauto-utils."""
 
-class InvalidAddressError(CryptoUtilsError):
-    def __init__(self, address: str, message: str = "Invalid cryptocurrency address format"):
-        self.address = address
-        super().__init__(f"{message}: {address}")
+class ExchangeConnectionError(FragrantAutoError):
+    """Raised when exchange connectivity fails."""
 
-class UnsupportedChainError(CryptoUtilsError):
-    def __init__(self, chain_id: int | str, message: str = "Unsupported blockchain network"):
-        self.chain_id = chain_id
-        super().__init__(f"{message}: {chain_id}")
+class InsufficientBalanceError(FragrantAutoError):
+    """Raised for trades exceeding wallet balance."""
 
-class DecimalsError(CryptoUtilsError):
-    def __init__(self, value: int | float, message: str = "Invalid token decimals conversion"):
-        self.value = value
-        super().__init__(f"{message}: {value}")
+class RateLimitExceededError(FragrantAutoError):
+    """Raised when API rate limits are hit."""
 
-class SignatureVerificationError(CryptoUtilsError):
-    def __init__(self, message: str = "Cryptographic signature verification failed"):
-        super().__init__(message)
+class ValidationError(FragrantAutoError):
+    """Raised for invalid crypto trade parameters."""
+
+def handle_crypto_error(error: Exception) -> None:
+    if isinstance(error, RateLimitExceededError):
+        print(f"Backing off: {error}")
+    elif isinstance(error, InsufficientBalanceError):
+        print(f"Funding required: {error}")
+    elif isinstance(error, (ExchangeConnectionError, ValidationError)):
+        print(f"Critical fault: {error}")
+    else:
+        print(f"Unexpected error: {type(error).__name__}")
