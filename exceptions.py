@@ -1,24 +1,43 @@
 class FragrantAutoError(Exception):
-    """Base exception for fragrantauto-utils."""
+    """Base class for all library exceptions."""
+    pass
 
-class ExchangeConnectionError(FragrantAutoError):
-    """Raised when exchange connectivity fails."""
 
-class InsufficientBalanceError(FragrantAutoError):
-    """Raised for trades exceeding wallet balance."""
+class ProviderConnectionError(FragrantAutoError):
+    """Raised when connection to RPC provider fails."""
+    pass
 
-class RateLimitExceededError(FragrantAutoError):
-    """Raised when API rate limits are hit."""
 
-class ValidationError(FragrantAutoError):
-    """Raised for invalid crypto trade parameters."""
+class TransactionError(FragrantAutoError):
+    """Raised when transaction building or execution fails."""
+    pass
 
-def handle_crypto_error(error: Exception) -> None:
-    if isinstance(error, RateLimitExceededError):
-        print(f"Backing off: {error}")
-    elif isinstance(error, InsufficientBalanceError):
-        print(f"Funding required: {error}")
-    elif isinstance(error, (ExchangeConnectionError, ValidationError)):
-        print(f"Critical fault: {error}")
-    else:
-        print(f"Unexpected error: {type(error).__name__}")
+
+class InsufficientFundsError(TransactionError):
+    """Raised when wallet balance is insufficient for gas or value."""
+    pass
+
+
+class GasPriceError(TransactionError):
+    """Raised when gas price exceeds configured maximum."""
+    pass
+
+
+class ContractError(FragrantAutoError):
+    """Raised during smart contract interaction failures."""
+    pass
+
+
+class InvalidAddressError(FragrantAutoError):
+    """Raised when a provided address fails validation."""
+    pass
+
+
+class ConfigurationError(FragrantAutoError):
+    """Raised when environment variables or config are missing."""
+    pass
+
+
+class SignatureError(FragrantAutoError):
+    """Raised when message or transaction signing fails."""
+    pass
