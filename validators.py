@@ -1,26 +1,18 @@
-import re
+from typing import Any, Dict
 
-
-def validate_ethereum_address(address: str) -> bool:
-    if not isinstance(address, str):
+def validate_crypto_payload(data: Dict[str, Any]) -> bool:
+    required = {'symbol', 'amount', 'price'}
+    if not all(k in data for k in required):
         return False
-    return bool(re.match(r"^0x[a-fA-F0-9]{40}$", address))
-
-
-def validate_bitcoin_address(address: str) -> bool:
-    if not isinstance(address, str):
+    if not isinstance(data['amount'], (int, float)) or data['amount'] <= 0:
         return False
-    bTC_REGEX = r"^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}$"
-    return bool(re.match(bTC_REGEX, address))
-
-
-def validate_transaction_hash(tx_hash: str) -> bool:
-    if not isinstance(tx_hash, str):
+    if not isinstance(data['price'], (int, float)) or data['price'] <= 0:
         return False
-    return bool(re.match(r"^0x([A-Fa-f0-9]{64})$", tx_hash))
+    return isinstance(data['symbol'], str) and len(data['symbol']) > 0
 
+class ValidationError(Exception):
+    pass
 
-def validate_gwei_amount(gwei: int | float) -> bool:
-    if not isinstance(gwei, (int, float)):
-        return False
-    return gwei >= 0
+def process_input(data: Dict[str, Any]) -> None:
+    if not validate_crypto_payload(data):
+        raise ValidationError(f"Invalid crypto payload: {data}")
