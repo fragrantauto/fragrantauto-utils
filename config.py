@@ -1,33 +1,32 @@
-import os
 import json
+import os
 from typing import Any, Dict
 
-class ConfigLoader:
-    def __init__(self, defaults: Dict[str, Any] = None):
-        self.config = defaults or {}
+DEFAULT_CONFIG = {
+    "rpc_url": "https://mainnet.infura.io/v3/",
+    "timeout": 30,
+    "max_retries": 3,
+    "strategy": "aggressive"
+}
 
-    def load_from_env(self, prefix: str = "FRAGRANT_") -> None:
-        for key, value in os.environ.items():
-            if key.startswith(prefix):
-                clean_key = key[len(prefix):].lower()
-                self.config[clean_key] = self._parse_value(value)
-
-    def load_from_file(self, path: str) -> None:
-        if os.path.exists(path):
-            with open(path, "r") as f:
-                self.config.update(json.load(f))
-
-    @staticmethod
-    def _parse_value(value: str) -> Any:
-        if value.lower() in ("true", "false"):
-            return value.lower() == "true"
+def load_config(path: str = "config.json") -> Dict[str, Any]:
+    config = DEFAULT_CONFIG.copy()
+    if os.path.exists(path):
         try:
-            return int(value)
-        except ValueError:
-            try:
-                return float(value)
-            except ValueError:
-                return value
+            with open(path, "r") as f:
+                user_config = json.load(f)
+                config.update(user_config)
+        except (json.JSONDecodeError, IOError):
+            pass
+    return config
+
+class ConfigManager:
+    def __init__(self, path: str = "config.json"):
+        self._config = load_config(path)
 
     def get(self, key: str, default: Any = None) -> Any:
-        return self.config.get(key, default)
+        return self._config.get(key, default)
+
+    @property
+    def all(self) -> Dict[str, Any]:
+        return self._config.copy()
