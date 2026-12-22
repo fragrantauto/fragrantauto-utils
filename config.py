@@ -5,28 +5,28 @@ from typing import Any, Dict
 DEFAULT_CONFIG = {
     "rpc_url": "https://mainnet.infura.io/v3/",
     "timeout": 30,
-    "max_retries": 3,
-    "strategy": "aggressive"
+    "retry_attempts": 3,
+    "log_level": "INFO"
 }
 
-def load_config(path: str = "config.json") -> Dict[str, Any]:
-    config = DEFAULT_CONFIG.copy()
-    if os.path.exists(path):
-        try:
-            with open(path, "r") as f:
-                user_config = json.load(f)
-                config.update(user_config)
-        except (json.JSONDecodeError, IOError):
-            pass
-    return config
+class ConfigLoader:
+    def __init__(self, filepath: str = "config.json"):
+        self.filepath = filepath
+        self.data = self._load()
 
-class ConfigManager:
-    def __init__(self, path: str = "config.json"):
-        self._config = load_config(path)
+    def _load(self) -> Dict[str, Any]:
+        if not os.path.exists(self.filepath):
+            return DEFAULT_CONFIG
+        with open(self.filepath, "r") as f:
+            try:
+                user_config = json.load(f)
+                return {**DEFAULT_CONFIG, **user_config}
+            except json.JSONDecodeError:
+                return DEFAULT_CONFIG
 
     def get(self, key: str, default: Any = None) -> Any:
-        return self._config.get(key, default)
+        return self.data.get(key, default)
 
-    @property
-    def all(self) -> Dict[str, Any]:
-        return self._config.copy()
+    def save(self) -> None:
+        with open(self.filepath, "w") as f:
+            json.dump(self.data, f, indent=4)
