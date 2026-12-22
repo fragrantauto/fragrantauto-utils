@@ -1,22 +1,29 @@
 from typing import Any, Dict
 
-def validate_crypto_payload(data: Any) -> None:
-    if not isinstance(data, dict):
-        raise ValueError("invalid payload format: dictionary expected")
+class ValidationError(ValueError):
+    pass
+
+def validate_address(address: str) -> str:
+    if not isinstance(address, str) or not address.startswith("0x") or len(address) != 42:
+        raise ValidationError(f"Invalid crypto address: {address}")
+    return address
+
+def validate_amount(amount: Any) -> float:
+    try:
+        parsed = float(amount)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"Invalid amount format: {amount}") from exc
+    if parsed <= 0.0:
+        raise ValidationError(f"Amount must be positive: {parsed}")
+    return parsed
+
+def validate_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ValidationError("Payload must be a dictionary")
+    if "address" not in payload or "amount" not in payload:
+        raise ValidationError("Missing required payload fields")
     
-    required = {"symbol": str, "amount": (int, float), "side": str}
-    for key, expected_type in required.items():
-        if key not in data:
-            raise KeyError(f"missing required field: {key}")
-        if not isinstance(data[key], expected_type):
-            raise TypeError(f"incorrect type for {key}: expected {expected_type}")
-
-def validate_market_order(payload: Dict[str, Any]) -> bool:
-    if payload["amount"] <= 0:
-        return False
-    if payload["side"] not in ("buy", "sell"):
-        return False
-    return True
-
-def sanitize_input(raw_input: str) -> str:
-    return raw_input.strip().upper()
+    return {
+        "address": validate_address(payload["address"]),
+        "amount": validate_amount(payload["amount"])
+    }
