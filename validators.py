@@ -1,30 +1,22 @@
-import re
+from typing import Any, Dict
 
+def validate_crypto_payload(data: Any) -> None:
+    if not isinstance(data, dict):
+        raise ValueError("invalid payload format: dictionary expected")
+    
+    required = {"symbol": str, "amount": (int, float), "side": str}
+    for key, expected_type in required.items():
+        if key not in data:
+            raise KeyError(f"missing required field: {key}")
+        if not isinstance(data[key], expected_type):
+            raise TypeError(f"incorrect type for {key}: expected {expected_type}")
 
-def validate_ethereum_address(address: str) -> bool:
-    if not isinstance(address, str):
+def validate_market_order(payload: Dict[str, Any]) -> bool:
+    if payload["amount"] <= 0:
         return False
-    return bool(re.match(r"^0x[a-fA-F0-9]{40}$", address))
-
-
-def validate_tx_hash(tx_hash: str) -> bool:
-    if not isinstance(tx_hash, str):
+    if payload["side"] not in ("buy", "sell"):
         return False
-    return bool(re.match(r"^0x([A-Fa-f0-9]{64})$", tx_hash))
+    return True
 
-
-def validate_amount(amount: str | int | float) -> bool:
-    try:
-        val = float(amount)
-        return val > 0
-    (ValueError, TypeError):
-        return False
-
-
-def sanitize_symbol(symbol: str) -> str:
-    if not isinstance(symbol, str):
-        raise ValueError("Symbol must be a string")
-    cleaned = re.sub(r"[^a-zA-Z0-9]", "", symbol).upper()
-    if not cleaned:
-        raise ValueError("Invalid symbol format")
-    return cleaned
+def sanitize_input(raw_input: str) -> str:
+    return raw_input.strip().upper()
