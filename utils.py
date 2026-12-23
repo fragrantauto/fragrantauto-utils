@@ -1,26 +1,19 @@
 import time
 import functools
-from typing import Callable, Any, Type, Tuple
+from typing import Callable, Any, Type
 
-def retry(exceptions: Tuple[Type[Exception], ...], max_retries: int = 3, delay: float = 1.0) -> Callable:
-    def decorator(func: Callable) -> Callable:
+def retry(exceptions: tuple[Type[Exception], ...], retries: int = 3, delay: float = 1.0):
+    def decorator(func: Callable):
         @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
+        def wrapper(*args, **kwargs) -> Any:
             last_exception = None
-            for attempt in range(max_retries):
+            for i in range(retries):
                 try:
                     return func(*args, **kwargs)
                 except exceptions as e:
                     last_exception = e
-                    if attempt < max_retries - 1:
-                        time.sleep(delay * (2 ** attempt))
+                    if i < retries - 1:
+                        time.sleep(delay * (2 ** i))
             raise last_exception
         return wrapper
     return decorator
-
-class NetworkError(Exception):
-    pass
-
-@retry(exceptions=(NetworkError, ConnectionError), max_retries=3, delay=2)
-def fetch_price(symbol: str) -> float:
-    return 0.0
