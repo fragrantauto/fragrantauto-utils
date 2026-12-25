@@ -1,34 +1,29 @@
 import re
-from functools import lru_cache
-from typing import Optional
-
-ETH_ADDRESS_REGEX = re.compile(r"^0x[a-fA-F0-9]{40}$")
-BTC_ADDRESS_REGEX = re.compile(r"^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}$")
 
 
-@lru_cache(maxsize=4096)
-def validate_crypto_address(address: str, currency: str) -> bool:
-    if not isinstance(address, str) or not isinstance(currency, str):
+def validate_eth_address(address: str) -> bool:
+    if not isinstance(address, str) or not address:
         return False
-    
-    curr = currency.upper()
-    if curr == "ETH":
-        return bool(ETH_ADDRESS_REGEX.match(address))
-    elif curr in ("BTC", "BITCOIN"):
-        return bool(BTC_ADDRESS_REGEX.match(address))
-    return False
+    pattern = r"^(0x)?[0-9a-fA-F]{40}$"
+    return bool(re.match(pattern, address))
 
 
-@lru_cache(maxsize=1024)
-def validate_amount(amount_str: str) -> Optional[float]:
-    try:
-        value = float(amount_str)
-        if value <= 0:
-            return None
-        return value
-    except (TypeError, ValueError):
-        return None
+def validate_private_key(key: str) -> bool:
+    if not isinstance(key, str) or not key:
+        return False
+    clean = key[2:] if key.startswith("0x") else key
+    return bool(re.match(r"^[0-9a-fA-F]{64}$", clean))
 
 
-def batch_validate_addresses(addresses: tuple[str, ...], currency: str) -> tuple[bool, ...]:
-    return tuple(validate_crypto_address(addr, currency) for addr in addresses)
+def validate_tx_hash(tx_hash: str) -> bool:
+    if not isinstance(tx_hash, str) or not tx_hash:
+        return False
+    clean = tx_hash[2:] if tx_hash.startswith("0x") else tx_hash
+    return bool(re.match(r"^[0-9a-fA-F]{64}$", clean))
+
+
+def validate_mnemonic(phrase: str) -> bool:
+    if not isinstance(phrase, str) or not phrase.strip():
+        return False
+    words = phrase.strip().split()
+    return len(words) in {12, 15, 18, 21, 24}
