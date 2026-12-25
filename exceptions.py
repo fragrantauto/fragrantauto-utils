@@ -3,41 +3,49 @@ class FragrantAutoError(Exception):
     pass
 
 
-class ProviderConnectionError(FragrantAutoError):
-    """Raised when connection to RPC provider fails."""
+class ConfigurationError(FragrantAutoError):
+    """Raised when there is a misconfiguration."""
+    pass
+
+
+class NetworkError(FragrantAutoError):
+    """Base class for network-related errors."""
+    pass
+
+
+class APIResponseError(NetworkError):
+    """Raised when the API returns an error response."""
+    def __init__(self, message, status_code=None, response_body=None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.response_body = response_body
+
+
+class ValidationError(FragrantAutoError):
+    """Raised when input validation fails."""
+    pass
+
+
+class InvalidAddressError(ValidationError):
+    """Raised when a crypto address format is invalid."""
     pass
 
 
 class TransactionError(FragrantAutoError):
-    """Raised when transaction building or execution fails."""
+    """Base class for blockchain transaction errors."""
     pass
 
 
 class InsufficientFundsError(TransactionError):
-    """Raised when wallet balance is insufficient for gas or value."""
+    """Raised when balance is too low for operation."""
     pass
 
 
-class GasPriceError(TransactionError):
-    """Raised when gas price exceeds configured maximum."""
+class NonceTooLowError(TransactionError):
+    """Raised when the transaction nonce is already used."""
     pass
 
 
-class ContractError(FragrantAutoError):
-    """Raised during smart contract interaction failures."""
-    pass
-
-
-class InvalidAddressError(FragrantAutoError):
-    """Raised when a provided address fails validation."""
-    pass
-
-
-class ConfigurationError(FragrantAutoError):
-    """Raised when environment variables or config are missing."""
-    pass
-
-
-class SignatureError(FragrantAutoError):
-    """Raised when message or transaction signing fails."""
+class GasPriceTooHighError(TransactionError):
+    """Raised when calculated gas price exceeds threshold."""
     pass
