@@ -1,16 +1,27 @@
-import hashlib
-from decimal import Decimal
-from typing import Union, List, Dict
+import time
+import functools
+import logging
+from typing import Callable, Any
 
+logger = logging.getLogger(__name__)
 
-def normalize_amount(value: Union[str, float, int], decimals: int = 18) -> int:
-    multiplier = Decimal(10) ** decimals
-    return int(Decimal(str(value or 0)) * multiplier)
+def retry_on_failure(max_retries: int = 3, delay: float = 1.0):
+    def decorator(func: Callable):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    last_exception = e
+                    logger.warning(f"attempt {attempt + 1} failed: {e}")
+                    time.sleep(delay * (2 ** attempt))
+            raise last_exception
+        return wrapper
+    return decorator
 
-
-def denormalize_amount(value: int, decimals: int = 18) -> Decimal:
-    divisor = Decimal(10) ** decimals
-    return Decimal(value) / divisor
-
-
-def calculate_price_impact(base: Decimal, execution: Decimal)
+class NetworkProcessor:
+    @retry_on_failure(max_retries=3, delay=2.0)
+    def execute_request(self, func: Callable, *args, **kwargs):
+        return func(*args, **kwargs)
