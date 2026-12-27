@@ -1,38 +1,27 @@
 import os
-from typing import Any, Dict
+from typing import Dict, Any, Final
 
-DEFAULT_CONFIG: Dict[str, Any] = {
-    "network": "mainnet",
-    "rpc_timeout": 30,
-    "gas_limit": 21000,
-    "max_retries": 3,
-    "slippage_tolerance": 0.005,
-}
+DEFAULT_TIMEOUT: Final[int] = 30
 
+class Config:
+    """Handles application configuration settings."""
 
-class ConfigLoader:
-    def __init__(self, env_prefix: str = "FA_") -> None:
-        self.env_prefix = env_prefix
+    def __init__(self, env: str = "production") -> None:
+        self.env: str = env
+        self.settings: Dict[str, Any] = self._load_config()
 
-    def load(self, overrides: Dict[str, Any] | None = None) -> Dict[str, Any]:
-        config = DEFAULT_CONFIG.copy()
-        for key in config:
-            env_key = f"{self.env_prefix}{key.upper()}"
-            if env_val := os.getenv(env_key):
-                config[key] = self._cast_value(config[key], env_val)
-        if overrides:
-            config.update(overrides)
-        return config
+    def _load_config(self) -> Dict[str, Any]:
+        """Loads environment specific configurations."""
+        return {
+            "rpc_url": os.getenv("RPC_URL", "https://api.mainnet.com"),
+            "timeout": int(os.getenv("TIMEOUT", str(DEFAULT_TIMEOUT))),
+            "debug": self.env == "development"
+        }
 
-    @staticmethod
-    def _cast_value(original: Any, value: str) -> Any:
-        if isinstance(original, int):
-            return int(value)
-        if isinstance(original, float):
-            return float(value)
-        if isinstance(original, bool):
-            return value.lower() in ("true", "1", "yes")
-        return value
+    def get(self, key: str, default: Any = None) -> Any:
+        """Retrieves a setting by key with an optional default."""
+        return self.settings.get(key, default)
 
-
-load_config = ConfigLoader().load
+    def update(self, key: str, value: Any) -> None:
+        """Updates a specific setting value."""
+        self.settings[key] = value
