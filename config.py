@@ -1,32 +1,44 @@
-import json
 import os
 from typing import Any, Dict
 
-DEFAULT_CONFIG = {
-    "rpc_url": "https://api.mainnet-beta.solana.com",
+DEFAULT_CONFIG: Dict[str, Any] = {
+    "network": "mainnet",
+    "rpc_url": "https://api.mainnet.network",
     "timeout": 30,
-    "retry_limit": 3,
-    "strategy": "aggressive"
+    "gas_limit": 21000,
+    "max_retries": 3,
 }
 
-def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    config = DEFAULT_CONFIG.copy()
-    if os.path.exists(filepath):
-        with open(filepath, "r") as f:
-            try:
-                user_config = json.load(f)
-                config.update(user_config)
-            except json.JSONDecodeError:
-                pass
-    return config
 
 class ConfigLoader:
-    def __init__(self, filepath: str = "config.json"):
-        self._config = load_config(filepath)
+    def __init__(self, env_prefix: str = "FA_") -> None:
+        self.env_prefix = env_prefix
 
-    def get(self, key: str, default: Any = None) -> Any:
-        return self._config.get(key, default)
+    def load(self, overrides: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        config = DEFAULT_CONFIG.copy()
+        
+        for key in config:
+            env_key = f"{self.env_prefix}{key.upper()}"
+            if env_key in os.environ:
+                val = os.environ[env_key]
+                config[key] = self._cast_value(config[key], val)
+                
+        if overrides:
+            config.update(overrides)
+            
+        return config
 
-    @property
-    def all(self) -> Dict[str, Any]:
-        return self._config.copy()
+    @staticmethod
+    def _cast_value(original: Any, value: str) -> Any:
+        if isinstance(original, bool):
+            return value.lower() in ("true", "1", "yes")
+        if isinstance(original, int):
+            return int(value)
+        if isinstance(original, float):
+            return float(value)
+        return value
+
+
+def load_config(overrides: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    loader = ConfigLoader()
+    return loader.load(overrides)
