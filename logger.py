@@ -1,31 +1,25 @@
 import logging
-import sys
-from typing import Optional
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
-def get_logger(name: str, level: int = logging.INFO) -> logging.Logger:
+LOG_FILE = Path("crypto_ops.log")
+
+def setup_logger(name: str = "fragrantauto") -> logging.Logger:
     logger = logging.getLogger(name)
-    logger.setLevel(level)
+    logger.setLevel(logging.INFO)
+    
+    formatter = logging.Formatter(
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    )
+    
+    handler = RotatingFileHandler(
+        LOG_FILE, 
+        maxBytes=5 * 1024 * 1024, 
+        backupCount=3
+    )
+    handler.setFormatter(formatter)
     
     if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        formatter = logging.Formatter(
-            '%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
-            datefmt='%Y-%m-%d %H:%M:%S'
-        )
-        handler.setFormatter(formatter)
         logger.addHandler(handler)
     
     return logger
-
-class CryptoLogger:
-    def __init__(self, name: str):
-        self.logger = get_logger(name)
-
-    def info(self, msg: str, *args, **kwargs) -> None:
-        self.logger.info(msg, *args, **kwargs)
-
-    def error(self, msg: str, *args, **kwargs) -> None:
-        self.logger.error(msg, *args, **kwargs)
-
-    def debug(self, msg: str, *args, **kwargs) -> None:
-        self.logger.debug(msg, *args, **kwargs)
