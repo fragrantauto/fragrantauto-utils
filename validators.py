@@ -1,22 +1,29 @@
-from typing import Any, Dict
+import re
 
-class ValidationError(Exception):
-    pass
+ETH_ADDRESS_REGEX = re.compile(r"^0x[a-fA-F0-9]{40}$")
+BTC_ADDRESS_REGEX = re.compile(r"^(1|3|bc1)[a-km-zA-HJ-NP-Z1-9]{25,62}$")
 
-def validate_crypto_payload(data: Any) -> Dict:
-    if not isinstance(data, dict):
-        raise ValidationError("Payload must be a dictionary")
-    
-    required_keys = {"symbol", "amount", "price"}
-    if not required_keys.issubset(data.keys()):
-        raise ValidationError(f"Missing keys: {required_keys - data.keys()}")
-    
-    if not isinstance(data.get("amount"), (int, float)) or data["amount"] <= 0:
-        raise ValidationError("Invalid amount value")
-        
-    return data
+def validate_eth_address(address: str) -> bool:
+    if not isinstance(address, str):
+        return False
+    return bool(ETH_ADDRESS_REGEX.match(address))
 
-def sanitize_symbol(symbol: Any) -> str:
-    if not isinstance(symbol, str) or len(symbol) < 2 or len(symbol) > 10:
-        raise ValidationError("Invalid symbol format")
-    return symbol.upper().strip()
+def validate_btc_address(address: str) -> bool:
+    if not isinstance(address, str):
+        return False
+    return bool(BTC_ADDRESS_REGEX.match(address))
+
+def validate_amount(amount: str | float | int) -> bool:
+    try:
+        val = float(amount)
+        return val > 0
+    except (ValueError, TypeError):
+        return False
+
+def sanitize_symbol(symbol: str) -> str:
+    if not isinstance(symbol, str):
+        raise ValueError("Symbol must be a string")
+    cleaned = symbol.strip().upper()
+    if not re.match(r"^[A-Z0-9-]{2,15}$", cleaned):
+        raise ValueError(f"Invalid crypto symbol format: {symbol}")
+    return cleaned
