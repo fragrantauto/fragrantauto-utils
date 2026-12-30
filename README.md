@@ -1,38 +1,55 @@
 # fragrantauto-utils
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A high-performance Python toolkit designed for automated interactions with EVM-compatible blockchains and decentralized finance protocols. It provides developers with the essential building blocks for execution optimization, gas management, and wallet orchestration in competitive crypto environments.
+`fragrantauto-utils` is a high-performance Python toolkit designed for automated crypto trading and decentralized finance (DeFi) data processing. It provides robust abstractions for interacting with EVM-compatible chains and optimizing order execution logic.
 
-### Key Features
-*   **Asynchronous Execution:** Built on top of `web3.py` and `aiohttp` for non-blocking transaction broadcasting and real-time event monitoring.
-*   **Smart Gas Strategy:** Real-time EIP-1559 gas price modeling that balances inclusion speed with cost efficiency during high network congestion.
-*   **DEX Aggregator Utilities:** Simplified interfaces for multi-hop pathfinding and price impact calculation across Uniswap V3 and legacy V2 forks.
-*   **Atomic Transaction Batching:** Support for multicall contracts to reduce gas overhead and ensure state consistency during complex arbitrage sequences.
+### Features
+
+*   **Async Web3 Interface:** Built-in connection pooling and robust retry logic for `web3.py` to ensure zero-downtime interaction with RPC nodes.
+*   **Gas Optimization Engine:** Automated Gwei estimation and dynamic transaction replacement (RBF) for optimal gas pricing during network congestion.
+*   **On-chain Data Aggregator:** Streamlined utilities to batch fetch ERC-20 token balances, liquidity pool reserves, and historical event logs.
+*   **Secure Key Management:** Environment-based wallet orchestration with encrypted local storage support for sensitive private key handling.
 
 ### Installation
 
-Install the package via pip:
+Ensure you have Python 3.10+ installed. Install the package via pip:
 
 ```bash
 pip install fragrantauto-utils
 ```
 
-### Quick Start
+For local development or custom middleware support:
 
-Execute a token swap with optimized gas parameters using the following pattern:
+```bash
+git clone https://github.com/Developer/fragrantauto-utils.git
+cd fragrantauto-utils
+poetry install
+```
+
+### Usage Example
 
 ```python
-import asyncio
-from fragrantauto_utils import DexClient, WalletManager
+from fragrantauto_utils import ChainClient, GasManager
 
-async def run_swap():
-    # Initialize the client
-    client = DexClient(rpc_url="https://eth-mainnet.example.com")
-    wallet = WalletManager(private_key="0x...")
-    
-    # Execute a swap on Uniswap V3
-    tx_receipt = await client.swap_tokens(
-        account=wallet,
-        token_in="0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",  # WETH
-        token_out="0xdAC17F958D2ee523a2206206994597C13D831ec7", # USDT
-        amount
+# Initialize client for Mainnet
+client = ChainClient(rpc_url="https://eth.llamarpc.com")
+
+# Estimate optimal gas for a swap
+gas_manager = GasManager(client)
+priority_fee = gas_manager.get_optimized_fee()
+
+print(f"Recommended Priority Fee: {priority_fee} Gwei")
+
+# Execute a contract interaction
+tx_hash = client.send_transaction(
+    to="0x...",
+    value=1000000000000000,
+    gas_price=priority_fee
+)
+print(f"Transaction submitted: {tx_hash}")
+```
+
+### License
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
