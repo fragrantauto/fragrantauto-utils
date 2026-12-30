@@ -1,29 +1,22 @@
-import re
+from typing import Any, Dict
 
+class ValidationError(Exception):
+    pass
 
-def validate_eth_address(address: str) -> bool:
-    if not isinstance(address, str) or not address:
-        return False
-    pattern = r"^(0x)?[0-9a-fA-F]{40}$"
-    return bool(re.match(pattern, address))
+def validate_crypto_payload(data: Any) -> Dict:
+    if not isinstance(data, dict):
+        raise ValidationError("Payload must be a dictionary")
+    
+    required_keys = {"symbol", "amount", "price"}
+    if not required_keys.issubset(data.keys()):
+        raise ValidationError(f"Missing keys: {required_keys - data.keys()}")
+    
+    if not isinstance(data.get("amount"), (int, float)) or data["amount"] <= 0:
+        raise ValidationError("Invalid amount value")
+        
+    return data
 
-
-def validate_private_key(key: str) -> bool:
-    if not isinstance(key, str) or not key:
-        return False
-    clean = key[2:] if key.startswith("0x") else key
-    return bool(re.match(r"^[0-9a-fA-F]{64}$", clean))
-
-
-def validate_tx_hash(tx_hash: str) -> bool:
-    if not isinstance(tx_hash, str) or not tx_hash:
-        return False
-    clean = tx_hash[2:] if tx_hash.startswith("0x") else tx_hash
-    return bool(re.match(r"^[0-9a-fA-F]{64}$", clean))
-
-
-def validate_mnemonic(phrase: str) -> bool:
-    if not isinstance(phrase, str) or not phrase.strip():
-        return False
-    words = phrase.strip().split()
-    return len(words) in {12, 15, 18, 21, 24}
+def sanitize_symbol(symbol: Any) -> str:
+    if not isinstance(symbol, str) or len(symbol) < 2 or len(symbol) > 10:
+        raise ValidationError("Invalid symbol format")
+    return symbol.upper().strip()
