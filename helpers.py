@@ -1,32 +1,28 @@
-from functools import lru_cache
-from typing import Dict, Tuple, Union
+import functools
+from typing import Callable, Any
+from collections import deque
 
+def lru_cache_optimization(maxsize: int = 128) -> Callable:
+    return functools.lru_cache(maxsize=maxsize)
 
-@lru_cache(maxsize=1024)
-def calculate_checksum(payload: str) -> str:
-    return f"0x{abs(hash(payload)):016x}"
+class DataBuffer:
+    def __init__(self, size: int = 1000):
+        self._buffer = deque(maxlen=size)
 
+    def add(self, item: Any) -> None:
+        self._buffer.append(item)
 
-@lru_cache(maxsize=256)
-def parse_trading_pair(pair: str) -> Tuple[str, str]:
-    if "/" in pair:
-        base, quote = pair.split("/", 1)
-    elif "-" in pair:
-        base, quote = pair.split("-", 1)
-    else:
-        base, quote = pair[:3], pair[3:]
-    return base.upper(), quote.upper()
+    def get_all(self) -> list:
+        return list(self._buffer)
 
-def batch_normalize_amounts(amounts: Tuple[Union[int, float], ...], decimals: int = 8) -> Tuple[int, ...]:
-    factor = 10 ** decimals
-    return tuple(int(round(float(amt) * factor)) for amt in amounts)
+def batch_process(items: list, chunk_size: int = 100) -> list:
+    return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
 
-def memoized_rate_lookup(rates: Dict[str, float], base: str, quote: str) -> float:
-    key = f"{base}_{quote}"
-    inverse_key = f"{quote}_{base}"
-    
-    if key in rates:
-        return rates[key]
-    if inverse_key in rates and rates[inverse_key] != 0:
-        return 1.0 / rates[inverse_key]
-    return 0.0
+@lru_cache_optimization(maxsize=256)
+def calculate_fee(amount: float, rate: float) -> float:
+    return amount * rate
+
+def fast_average(values: list[float]) -> float:
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
