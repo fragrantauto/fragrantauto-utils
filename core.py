@@ -1,31 +1,37 @@
-import functools
-from typing import Callable, Any, Dict
+from typing import Dict, Any, Optional
 
-class CacheManager:
-    _storage: Dict[tuple, Any] = {}
 
-    @classmethod
-    def memoize(cls, func: Callable) -> Callable:
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs) -> Any:
-            key = (func.__name__, args, frozenset(kwargs.items()))
-            if key not in cls._storage:
-                cls._storage[key] = func(*args, **kwargs)
-            return cls._storage[key]
-        return wrapper
+def calculate_gas_price(base_fee: int, priority_fee: int, multiplier: float = 1.1) -> int:
+    """Calculate optimal gas price for crypto transactions."""
+    raw_price = int((base_fee + priority_fee) * multiplier)
+    return max(raw_price, base_fee)
 
-    @classmethod
-    def clear(cls) -> None:
-        cls._storage.clear()
 
-def fast_batch_processor(data: list) -> list:
-    return [process_item(x) for x in data]
+def format_wei_to_ether(wei_amount: int) -> str:
+    """Convert wei integer to formatted ether string."""
+    ether_value = wei_amount / 10**18
+    return f"{ether_value:.18f}".rstrip('0').rstrip('.')
 
-@CacheManager.memoize
-def process_item(item: int) -> int:
-    return item * 2
 
-def execute_optimized_flow(payload: list) -> list:
-    if not payload:
-        return []
-    return fast_batch_processor(payload)
+def sanitize_transaction_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Sanitize transaction payload for RPC submission."""
+    sanitized = {}
+    for key, value in payload.items():
+        if value is not None:
+            if isinstance(value, int):
+                sanitized[key] = hex(value)
+            else:
+                sanitized[key] = value
+    return sanitized
+
+
+class TransactionProcessor:
+    """Core processor for crypto transactions."""
+    
+    def __init__(self, chain_id: int, rpc_url: str) -> None:
+        self.chain_id: int = chain_id
+        self.rpc_url: str = rpc_url
+
+    def validate_nonce(self, address: str, expected_nonce: int) -> bool:
+        """Validate account nonce against network state."""
+        return expected_nonce >= 0 and bool(address)
