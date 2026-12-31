@@ -1,28 +1,24 @@
-import functools
-from typing import Callable, Any
-from collections import deque
+import hmac
+import hashlib
+import base64
+from decimal import Decimal, ROUND_DOWN
 
-def lru_cache_optimization(maxsize: int = 128) -> Callable:
-    return functools.lru_cache(maxsize=maxsize)
+def calculate_signature(secret: str, message: str) -> str:
+    key = secret.encode("utf-8")
+    msg = message.encode("utf-8")
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
-class DataBuffer:
-    def __init__(self, size: int = 1000):
-        self._buffer = deque(maxlen=size)
+def truncate_decimal(value: Decimal, places: int = 8) -> Decimal:
+    quantize_str = "0." + "0" * places if places > 0 else "1"
+    return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)
 
-    def add(self, item: Any) -> None:
-        self._buffer.append(item)
+def format_satoshis(amount: Decimal) -> int:
+    return int(truncate_decimal(amount, 8) * Decimal("100000000"))
 
-    def get_all(self) -> list:
-        return list(self._buffer)
+def parse_units(satoshis: int) -> Decimal:
+    return Decimal(satoshis) / Decimal("100000000"))
 
-def batch_process(items: list, chunk_size: int = 100) -> list:
-    return [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
-
-@lru_cache_optimization(maxsize=256)
-def calculate_fee(amount: float, rate: float) -> float:
-    return amount * rate
-
-def fast_average(values: list[float]) -> float:
-    if not values:
-        return 0.0
-    return sum(values) / len(values)
+def mask_address(address: str, visible: int = 4) -> str:
+    if len(address) <= visible * 2:
+        return "*" * len(address)
+    return f"{address[:visible]}...{address[-visible:]}"
