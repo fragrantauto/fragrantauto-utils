@@ -1,24 +1,36 @@
-import hmac
+import decimal
 import hashlib
-import base64
-from decimal import Decimal, ROUND_DOWN
+import hmac
+import json
 
-def calculate_signature(secret: str, message: str) -> str:
-    key = secret.encode("utf-8")
-    msg = message.encode("utf-8")
-    return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
-def truncate_decimal(value: Decimal, places: int = 8) -> Decimal:
-    quantize_str = "0." + "0" * places if places > 0 else "1"
-    return value.quantize(Decimal(quantize_str), rounding=ROUND_DOWN)
+def decimal_to_str(val: decimal.Decimal, places: int = 8) -> str:
+    quantize_str = '0.' + '0' * places if places > 0 else '1'
+    return str(val.quantize(decimal.Decimal(quantize_str), rounding=decimal.ROUND_DOWN))
 
-def format_satoshis(amount: Decimal) -> int:
-    return int(truncate_decimal(amount, 8) * Decimal("100000000"))
 
-def parse_units(satoshis: int) -> Decimal:
-    return Decimal(satoshis) / Decimal("100000000"))
+def generate_signature(secret: str, payload: str) -> str:
+    return hmac.new(
+        secret.encode('utf-8'),
+        payload.encode('utf-8'),
+        hashlib.sha256
+    ).hexdigest()
 
-def mask_address(address: str, visible: int = 4) -> str:
-    if len(address) <= visible * 2:
-        return "*" * len(address)
-    return f"{address[:visible]}...{address[-visible:]}"
+
+def safe_json_loads(raw: str) -> dict:
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
+
+def format_trading_pair(base: str, quote: str, separator: str = '/') -> str:
+    return f"{base.upper()}{separator}{quote.upper()}"
+
+
+def satoshi_to_btc(satoshi: int) -> decimal.Decimal:
+    return decimal.Decimal(satoshi) / decimal.Decimal('100000000')
+
+
+def btc_to_satoshi(btc: decimal.Decimal) -> int:
+    return int(btc * decimal.Decimal('100000000'))
