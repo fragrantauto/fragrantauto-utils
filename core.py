@@ -1,37 +1,37 @@
-from typing import Dict, Any, Optional
+import hashlib
+from functools import lru_cache
+from typing import List, Optional
 
 
-def calculate_gas_price(base_fee: int, priority_fee: int, multiplier: float = 1.1) -> int:
-    """Calculate optimal gas price for crypto transactions."""
-    raw_price = int((base_fee + priority_fee) * multiplier)
-    return max(raw_price, base_fee)
+class Transaction:
+    __slots__ = ('sender', 'recipient', 'amount', 'nonce', '_hash')
+
+    def __init__(self, sender: str, recipient: str, amount: float, nonce: int):
+        self.sender = sender
+        self.recipient = recipient
+        self.amount = amount
+        self.nonce = nonce
+        self._hash: Optional[str] = None
+
+    @property
+    def hash(self) -> str:
+        if self._hash is None:
+            data = f"{self.sender}{self.recipient}{self.amount}{self.nonce}"
+            self._hash = hashlib.sha256(data.encode()).hexdigest()
+        return self._hash
 
 
-def format_wei_to_ether(wei_amount: int) -> str:
-    """Convert wei integer to formatted ether string."""
-    ether_value = wei_amount / 10**18
-    return f"{ether_value:.18f}".rstrip('0').rstrip('.')
+class BlockchainOptimizer:
+    @staticmethod
+    @lru_cache(maxsize=4096)
+    def is_valid_address(address: str) -> bool:
+        return address.startswith("0x") and len(address) == 42
 
+    def filter_and_hash(self, txs: List[Transaction]) -> List[str]:
+        return [
+            tx.hash for tx in txs
+            if self.is_valid_address(tx.sender) and self.is_valid_address(tx.recipient)
+        ]
 
-def sanitize_transaction_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Sanitize transaction payload for RPC submission."""
-    sanitized = {}
-    for key, value in payload.items():
-        if value is not None:
-            if isinstance(value, int):
-                sanitized[key] = hex(value)
-            else:
-                sanitized[key] = value
-    return sanitized
-
-
-class TransactionProcessor:
-    """Core processor for crypto transactions."""
-    
-    def __init__(self, chain_id: int, rpc_url: str) -> None:
-        self.chain_id: int = chain_id
-        self.rpc_url: str = rpc_url
-
-    def validate_nonce(self, address: str, expected_nonce: int) -> bool:
-        """Validate account nonce against network state."""
-        return expected_nonce >= 0 and bool(address)
+    def get_batch_volume(self, txs: List[Transaction]) -> float:
+        return sum(tx.amount for tx in txs)
