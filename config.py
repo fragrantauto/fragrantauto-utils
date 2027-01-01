@@ -2,43 +2,31 @@ import os
 from typing import Any, Dict
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "network": "mainnet",
-    "rpc_url": "https://api.mainnet.network",
-    "timeout": 30,
-    "gas_limit": 21000,
-    "max_retries": 3,
+    "RPC_ENDPOINT": "https://api.mainnet-beta.solana.com",
+    "WALLET_ADDRESS": "",
+    "SLIPPAGE_TOLERANCE": 0.005,
+    "MAX_RETRIES": 3,
+    "LOG_LEVEL": "INFO"
 }
 
+def load_config() -> Dict[str, Any]:
+    config = DEFAULT_CONFIG.copy()
+    env_vars = {
+        "RPC_ENDPOINT": os.getenv("FRAGRANTAUTO_RPC"),
+        "WALLET_ADDRESS": os.getenv("FRAGRANTAUTO_WALLET"),
+        "SLIPPAGE_TOLERANCE": os.getenv("FRAGRANTAUTO_SLIPPAGE"),
+        "MAX_RETRIES": os.getenv("FRAGRANTAUTO_RETRIES"),
+        "LOG_LEVEL": os.getenv("FRAGRANTAUTO_LOG_LEVEL")
+    }
+    
+    for key, value in env_vars.items():
+        if value is not None:
+            if isinstance(config[key], float):
+                config[key] = float(value)
+            elif isinstance(config[key], int):
+                config[key] = int(value)
+            else:
+                config[key] = value
+    return config
 
-class ConfigLoader:
-    def __init__(self, env_prefix: str = "FA_") -> None:
-        self.env_prefix = env_prefix
-
-    def load(self, overrides: Dict[str, Any] | None = None) -> Dict[str, Any]:
-        config = DEFAULT_CONFIG.copy()
-        
-        for key in config:
-            env_key = f"{self.env_prefix}{key.upper()}"
-            if env_key in os.environ:
-                val = os.environ[env_key]
-                config[key] = self._cast_value(config[key], val)
-                
-        if overrides:
-            config.update(overrides)
-            
-        return config
-
-    @staticmethod
-    def _cast_value(original: Any, value: str) -> Any:
-        if isinstance(original, bool):
-            return value.lower() in ("true", "1", "yes")
-        if isinstance(original, int):
-            return int(value)
-        if isinstance(original, float):
-            return float(value)
-        return value
-
-
-def load_config(overrides: Dict[str, Any] | None = None) -> Dict[str, Any]:
-    loader = ConfigLoader()
-    return loader.load(overrides)
+config = load_config()
